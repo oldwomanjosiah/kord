@@ -131,18 +131,18 @@ class KordEditTest {
     }
 
     @Test
-    fun `region starting between CR and LF is nudged and offset accounts for it`() {
+    fun `region starting between CR and LF starts exactly there`() {
         val result = kordOf("a\r\nbc").edit(2..3) { offset ->
-            offset shouldBe 1
-            assertKordMatches(this, "\r\nb")
+            offset shouldBe 2
+            assertKordMatches(this, "\nb")
             insert(0, "X")
         }
-        assertKordMatches(result, "aX\r\nbc")
+        assertKordMatches(result, "a\rX\nbc")
     }
 
     @Test
-    fun `region ending between CR and LF stops before the CR`() {
-        kordOf("ab\r\nc").inspect(0..2) { assertKordMatches(this, "ab") }
+    fun `region ending between CR and LF ends exactly there`() {
+        kordOf("ab\r\nc").inspect(0..2) { assertKordMatches(this, "ab\r") }
     }
 
     @Test
@@ -208,8 +208,8 @@ class KordEditTest {
             val original = kord.text()
             val start = startSeed % (kord.length + 1)
             val region = start until start + lenSeed % (kord.length - start + 1)
-            val cutStart = original.effectiveCut(region.first)
-            val cutEnd = original.effectiveCut(region.last + 1)
+            val cutStart = region.first
+            val cutEnd = region.last + 1
 
             val edited = kord.edit(region) { offset ->
                 offset shouldBe cutStart

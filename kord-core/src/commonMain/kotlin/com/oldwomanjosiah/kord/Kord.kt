@@ -9,11 +9,6 @@ package com.oldwomanjosiah.kord
  * Hashes are cached, but also cost `O(n)`. Equality checking can be faster when comparing a `Kord` that is the
  * result of editing the other. Generally, these should be avoided.
  *
- * ### Newline Nudging
- *
- * For all edits which insert/remove content, if the index provided is within a `\r\n` then the edit will be
- * placed _before_ the combo-newline. This prevents edits from separating a CRLF pair.
- *
  * @see kordOf constructor
  */
 interface Kord {
@@ -112,8 +107,7 @@ interface Kord {
      *
      * [block] runs on a kord holding only the region, indexed from 0, and whatever it returns replaces the
      * region. Its `offset` argument is where the region starts in this kord, so a position `at` in this kord
-     * is `at - offset` inside the block. The region may start one char before [charRange] if
-     * [charRange] starts between a CR and an LF, since a CRLF pair is never split; `offset` accounts for that.
+     * is `at - offset` inside the block.
      *
      * [block] must return a kord created by this library.
      */

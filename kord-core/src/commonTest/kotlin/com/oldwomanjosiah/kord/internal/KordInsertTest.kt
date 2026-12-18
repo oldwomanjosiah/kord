@@ -41,9 +41,9 @@ class KordInsertTest {
     }
 
     @Test
-    fun `insert between CR and LF lands before the CR`() {
-        assertKordMatches(kordOf("a\r\nb").insert(2, "X"), "aX\r\nb")
-        assertKordMatches(kordOf("a\r", "\nb").insert(2, "X"), "aX\r\nb")
+    fun `insert between CR and LF lands between them`() {
+        assertKordMatches(kordOf("a\r\nb").insert(2, "X"), "a\rX\nb")
+        assertKordMatches(kordOf("a\r", "\nb").insert(2, "X"), "a\rX\nb")
     }
 
     @Test
@@ -84,7 +84,7 @@ class KordInsertTest {
 
         ops.forEachIndexed { i, op ->
             val at = op.position(model.length)
-            model.insert(model.effectiveCut(at), op.text)
+            model.insert(at, op.text)
             kord = kord.insert(at, op.text)
 
             withClue("after op #$i insert($at, ${op.text.debug()})") { assertKordMatches(kord, model.toString()) }

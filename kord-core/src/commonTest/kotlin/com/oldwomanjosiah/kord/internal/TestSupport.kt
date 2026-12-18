@@ -26,13 +26,6 @@ import kotlin.text.iterator
 private val lineBreak = Regex("\r\n|[\n\u000B\u000C\r\u0085  ]")
 internal fun String.refNewlines(): Int = lineBreak.findAll(this).count()
 
-/**
- * Where a cut at `at` should land: the implementation nudges a cut that falls between CR and
- * LF to just before the CR, so a CRLF pair is never separated.
- */
-internal fun CharSequence.effectiveCut(at: Int): Int =
-    if (at in 1 until length && this[at - 1] == '\r' && this[at] == '\n') at - 1 else at
-
 internal fun String.debug() = buildString {
     append('"')
     for (c in this@debug) when (c) {
@@ -139,7 +132,7 @@ internal fun build(chunks: List<String>, rng: Random): KordNode? =
 // Generators
 // ---------------------------------------------------------------------------
 
-/** No CR, so cut positions are never nudged. Includes whitespace and other line breaks. */
+/** No CR. Includes whitespace and other line breaks. */
 internal val plainChars = Arb.element('a', 'b', 'x', ' ', '\t', '\n', '\u000B', '\u0085', ' ', ' ')
 
 /** Heavy on CR and LF so that CRLF pairs, including ones spanning chunks, are common. */

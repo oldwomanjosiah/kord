@@ -30,26 +30,25 @@ class KordSplitTest {
     }
 
     @Test
-    fun `split never separates CR from LF`() = runTest {
+    fun `split cuts exactly where asked, even between CR and LF`() = runTest {
         checkAll(Arb.list(crlfChunk, 0..12)) { parts ->
             val k = implOf(parts)
             val text = parts.joinToString("")
             for (at in 0..k.length) {
                 val (l, r) = k.split(at)
-                val cut = text.effectiveCut(at)
                 withClue("split($at) of ${parts.map { it.debug() }}") {
-                    assertKordMatches(l, text.substring(0, cut))
-                    assertKordMatches(r, text.substring(cut))
+                    assertKordMatches(l, text.substring(0, at))
+                    assertKordMatches(r, text.substring(at))
                 }
             }
         }
     }
 
     @Test
-    fun `split inside a CRLF across factory parts lands before the CR`() {
+    fun `split inside a CRLF across factory parts cuts between the CR and LF`() {
         val (l, r) = implOf("a\r", "\nb").split(2)
-        assertKordMatches(l, "a")
-        assertKordMatches(r, "\r\nb")
+        assertKordMatches(l, "a\r")
+        assertKordMatches(r, "\nb")
     }
 
     @Test

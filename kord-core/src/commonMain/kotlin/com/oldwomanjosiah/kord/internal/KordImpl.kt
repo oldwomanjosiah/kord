@@ -89,8 +89,7 @@ internal class KordImpl internal constructor(
     /**
      * Cuts the tree into the text before, inside and after an in-bounds [range].
      *
-     * The end is cut first, so that both cuts are positions in the original text. Cutting the
-     * start first would shift the end by one whenever the start is nudged before a CR.
+     * The end is cut first, so that both cuts are positions in the original text.
      */
     private fun cut(range: IntRange): Triple<KordNode?, KordNode?, KordNode?> {
         val (rest, right) = root?.split(range.last + 1) ?: return Triple(null, null, null)

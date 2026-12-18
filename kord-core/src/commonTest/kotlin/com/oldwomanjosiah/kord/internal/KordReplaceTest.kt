@@ -52,9 +52,8 @@ class KordReplaceTest {
     }
 
     @Test
-    fun `replace starting between CR and LF replaces the whole pair and the rest of the range`() {
-        // The start is nudged to before the CR, so 'b' (index 3) is still inside the replaced range.
-        assertKordMatches(kordOf("a\r\nbc").replace(2..3, "X"), "aXc")
+    fun `replace starting between CR and LF replaces exactly the requested range`() {
+        assertKordMatches(kordOf("a\r\nbc").replace(2..3, "X"), "a\rXc")
     }
 
     @Test
@@ -80,7 +79,7 @@ class KordReplaceTest {
     }
 
     @Test
-    fun `random replaces in CRLF-heavy text keep CRLF pairs together`() = runTest {
+    fun `random replaces in CRLF-heavy text match a StringBuilder model`() = runTest {
         checkAll(Arb.list(crlfChunk, 1..10), editOps(crlfChunk, 1..20)) { initial, ops ->
             checkAgainstModel(initial, ops)
         }
@@ -92,7 +91,7 @@ class KordReplaceTest {
 
         ops.forEachIndexed { i, op ->
             val range = op.range(model.length)
-            model.setRange(model.effectiveCut(range.first), model.effectiveCut(range.last + 1), op.text)
+            model.setRange(range.first, range.last + 1, op.text)
             kord = kord.replace(range, op.text)
 
             withClue("after op #$i replace($range, ${op.text.debug()})") { assertKordMatches(kord, model.toString()) }

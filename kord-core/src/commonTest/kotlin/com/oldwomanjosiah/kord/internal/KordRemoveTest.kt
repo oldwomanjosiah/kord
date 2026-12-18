@@ -53,9 +53,8 @@ class KordRemoveTest {
     }
 
     @Test
-    fun `remove starting between CR and LF removes the whole pair and the rest of the range`() {
-        // The start is nudged to before the CR, so 'b' (index 3) is still inside the removed range.
-        assertKordMatches(kordOf("a\r\nbc").remove(2..3), "ac")
+    fun `remove starting between CR and LF removes exactly the requested range`() {
+        assertKordMatches(kordOf("a\r\nbc").remove(2..3), "a\rc")
     }
 
     @Test
@@ -81,7 +80,7 @@ class KordRemoveTest {
     }
 
     @Test
-    fun `random removes from CRLF-heavy text keep CRLF pairs together`() = runTest {
+    fun `random removes from CRLF-heavy text match a StringBuilder model`() = runTest {
         checkAll(Arb.list(crlfChunk, 1..10), editOps(crlfChunk, 1..10)) { initial, ops ->
             checkAgainstModel(initial, ops)
         }
@@ -94,7 +93,7 @@ class KordRemoveTest {
         ops.forEachIndexed { i, op ->
             if (model.isEmpty()) return
             val range = op.range(model.length)
-            model.deleteRange(model.effectiveCut(range.first), model.effectiveCut(range.last + 1))
+            model.deleteRange(range.first, range.last + 1)
             kord = kord.remove(range)
 
             withClue("after op #$i remove($range)") { assertKordMatches(kord, model.toString()) }

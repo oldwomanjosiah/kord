@@ -80,30 +80,30 @@ class KordNodeSplitTest {
     }
 
     @Test
-    fun `split inside a CRLF chunk moves the cut before the CR`() {
+    fun `split inside a CRLF chunk cuts between the CR and LF`() {
         val (l, r) = leaf("a\r\nb", 0).split(2)
-        l.text() shouldBe "a"
-        r.text() shouldBe "\r\nb"
+        l.text() shouldBe "a\r"
+        r.text() shouldBe "\nb"
     }
 
     @Test
     fun `split inside a lone CRLF chunk with children keeps order`() {
         val root = node("\r\n", 10, left = leaf("a", 1), right = leaf("b", 1))
-        val (l, r) = root.split(2) // between CR and LF, nudged to 1
-        l.text() shouldBe "a"
-        r.text() shouldBe "\r\nb"
+        val (l, r) = root.split(2) // between CR and LF
+        l.text() shouldBe "a\r"
+        r.text() shouldBe "\nb"
     }
 
     @Test
-    fun `split between a CR chunk and an LF chunk moves the cut before the CR`() {
+    fun `split between a CR chunk and an LF chunk cuts exactly there`() {
         val root = node("\nb", 10, left = leaf("a\r", 1))
         val (l, r) = root.split(2)
-        l.text() shouldBe "a"
-        r.text() shouldBe "\r\nb"
+        l.text() shouldBe "a\r"
+        r.text() shouldBe "\nb"
     }
 
     @Test
-    fun `split never separates CR from LF and preserves text`() = runTest {
+    fun `split cuts exactly where asked and preserves text`() = runTest {
         checkAll(Arb.list(crlfChunk, 1..12), seed) { chunks, sd ->
             val tree = build(chunks, Random(sd))!!
             val text = chunks.joinToString("")
@@ -114,8 +114,7 @@ class KordNodeSplitTest {
                 val rt = r.text()
                 withClue("split($at) of ${chunks.map { it.debug() }}") {
                     lt + rt shouldBe text
-                    lt.length shouldBe text.effectiveCut(at)
-                    (lt.endsWith('\r') && rt.startsWith('\n')).shouldBeFalse()
+                    lt.length shouldBe at
                     l.isHeapOrdered().shouldBeTrue()
                     r.isHeapOrdered().shouldBeTrue()
                     l.assertAggregates()

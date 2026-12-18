@@ -54,7 +54,7 @@ class KordBufferReuseTest {
             val at = pos % (base.length + 1)
 
             val edited = kord.insert(at, ins)
-            val cut = base.effectiveCut(at)
+            val cut = at
 
             assertKordMatches(edited, base.substring(0, cut) + ins + base.substring(cut))
             edited.assertChunksBounded()
@@ -124,7 +124,7 @@ class KordBufferReuseTest {
     private data class Ins(val at: Int, val text: String) : Op {
         override fun apply(k: Kord) = k.insert(at, text)
         override fun apply(s: String): String {
-            val cut = s.effectiveCut(at)
+            val cut = at
             return s.substring(0, cut) + text + s.substring(cut)
         }
     }
@@ -132,8 +132,8 @@ class KordBufferReuseTest {
     private data class Rem(val range: IntRange) : Op {
         override fun apply(k: Kord) = k.remove(range)
         override fun apply(s: String): String {
-            val end = s.effectiveCut(range.last + 1)
-            val start = s.effectiveCut(range.first)
+            val end = range.last + 1
+            val start = range.first
             return s.substring(0, start) + s.substring(end)
         }
     }
@@ -141,8 +141,8 @@ class KordBufferReuseTest {
     private data class Rep(val range: IntRange, val text: String) : Op {
         override fun apply(k: Kord) = k.replace(range, text)
         override fun apply(s: String): String {
-            val end = s.effectiveCut(range.last + 1)
-            val start = s.effectiveCut(range.first)
+            val end = range.last + 1
+            val start = range.first
             return s.substring(0, start) + text + s.substring(end)
         }
     }
@@ -202,7 +202,7 @@ class KordBufferReuseTest {
 
         val mid = text.length / 2
         val edited = kord.insert(mid, text)
-        val cut = text.effectiveCut(mid)
+        val cut = mid
         assertKordMatches(edited, text.substring(0, cut) + text + text.substring(cut))
     }
 }

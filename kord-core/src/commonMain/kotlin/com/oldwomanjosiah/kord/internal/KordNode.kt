@@ -230,15 +230,9 @@ internal class KordNode(
 
     fun split(at: Int): Pair<KordNode?, KordNode?> {
         return when {
-            at == firstIndex -> when {
-                left?.lastChar == '\r' && contents.first() == '\n' -> split(at - 1)
-                else -> left to with(left = null)
-            }
+            at == firstIndex -> left to with(left = null)
 
-            at == endIndexExclusive -> when {
-                right?.firstChar == '\n' && contents.last() == '\r' -> split(at - 1)
-                else -> with(right = null) to right
-            }
+            at == endIndexExclusive -> with(right = null) to right
 
             at < firstIndex -> {
                 // Split in left subtree
@@ -256,12 +250,7 @@ internal class KordNode(
 
             else -> {
                 // Split in this node
-                var splitPoint = at - firstIndex
-
-                // Nudge split point to before newline if user attempts to edit in the middle of one.
-                if (contents[splitPoint] == '\n' && splitPoint >= 1 && contents[splitPoint - 1] == '\r') {
-                    splitPoint -= 1
-                }
+                val splitPoint = at - firstIndex
 
                 val cl = contents.subSequence(0, splitPoint)
                 val cr = contents.subSequence(splitPoint, contents.length)
