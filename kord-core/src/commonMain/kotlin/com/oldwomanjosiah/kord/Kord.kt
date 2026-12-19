@@ -116,3 +116,37 @@ interface Kord {
         block: Kord.(offset: Int) -> Kord,
     ): Kord
 }
+
+/**
+ * Represents the result of a single edit operation on a [Kord].
+ */
+interface SourceMap {
+    val sourceKord: Kord
+    val resultKord: Kord
+
+    fun remapIndex(sourceIndex: Int): Int?
+    fun remapRange(sourceRange: IntRange, truncate: Boolean = false): IntRange?
+}
+
+interface Kord2: CharSequence {
+    val configuration: KordConfig
+
+    fun isEmpty(): Boolean
+
+    /**
+     * Represents the total number of lines in this kord.
+     *
+     * This is not necessarily the same as the number of line-ending characters, as `\r\n` is a single line ending,
+     * and the last line may not have a line ending at all. The counting is determined by the [KordConfig.lineEndings] setting.
+     */
+    val lines: Int
+
+    /**
+     * Number of visible characters in this kord. This is not necessarily the same as [length], as some characters may be
+     * surrogate pairs (like emoji).
+     */
+    val codepoints: Int
+
+    fun positionToIndex(position: Position): Int
+    fun indexToPosition(index: Int): Position
+}

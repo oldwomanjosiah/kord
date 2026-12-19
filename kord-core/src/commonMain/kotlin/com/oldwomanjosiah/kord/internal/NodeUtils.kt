@@ -1,5 +1,7 @@
+
 package com.oldwomanjosiah.kord.internal
 
+import com.oldwomanjosiah.kord.KordConfig
 import com.oldwomanjosiah.kord.internal.NodeBuffer.View
 
 internal val Char.isNewline: Boolean inline get() = when (this) {
@@ -38,6 +40,55 @@ internal fun CharSequence.newlines(start: Int = 0, end: Int = length): Int {
     }
 
     return count
+}
+
+fun KordConfig.countNewlines(
+    appendingToChar: Char?,
+    content: CharSequence,
+    startIndex: Int = 0,
+    endIndexExclusive: Int = content.length,
+): Int {
+    return when (lineEndings) {
+        KordConfig.Lines.LSP -> {
+            var curr = 0
+            var idx = startIndex
+            while (idx < endIndexExclusive) {
+                when (content[idx++]) {
+                    '\r' -> curr += 1
+                    '\n' -> if (idx != startIndex || appendingToChar != '\r') curr += 1
+                }
+            }
+            curr
+        }
+    }
+}
+
+@Suppress("UnusedReceiverParameter") // we may want to configure this in the future
+fun KordConfig.countCodepoints(
+    appendingToChar: Char?,
+    content: CharSequence,
+    startIndex: Int = 0,
+    endIndexExclusive: Int = content.length,
+): Int {
+    var curr = 0
+    var idx = startIndex
+
+    // Skip over the high surrogate if we are appending it to a low surrogate,
+    // since that pair will have already been counted by the previous content.
+    if (appendingToChar?.isLowSurrogate() == true && content[startIndex].isHighSurrogate()) idx += 1
+
+    while (idx < endIndexExclusive) {
+        // If we are currently pointing at a low surrogate,
+        // and the next char is a high skip over it.
+        if (
+            content[idx++].isHighSurrogate()
+            && content.getOrNull(idx)?.isLowSurrogate() == true
+        ) idx += 1
+
+        curr += 1
+    }
+
+    return curr
 }
 
 internal val KordNode?.length: Int inline get() = this?.length ?: 0
