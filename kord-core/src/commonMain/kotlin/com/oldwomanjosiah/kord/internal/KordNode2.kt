@@ -79,9 +79,9 @@ internal class KordNode2(
             return stack.reduceRight { parent, right -> parent.copy(right = right) }
         }
 
-        internal val KordNode2?.codepoints: Int get() = this?.codepoints ?: 0
-        internal val KordNode2?.newlines: Int get() = this?.newlines ?: 0
-        internal val KordNode2?.length: Int get() = this?.length ?: 0
+        val KordNode2?.codepoints: Int get() = this?.codepoints ?: 0
+        val KordNode2?.newlines: Int get() = this?.newlines ?: 0
+        val KordNode2?.length: Int get() = this?.length ?: 0
 
         internal fun KordNode2?.mergeRight(right: KordNode2?): KordNode2? {
             return when {
@@ -91,7 +91,7 @@ internal class KordNode2(
             }
         }
 
-        internal fun joinSeam(
+        fun joinSeam(
             left: KordNode2?,
             right: KordNode2?,
             allowCompaction: Boolean = true,
@@ -140,27 +140,50 @@ internal class KordNode2(
 
     val last: Char get() = right?.last ?: buff.last()
     val first: Char get() = left?.first ?: buff.first()
+    val edgeChars: Pair<Char, Char> get() = first to last
 
     val firstBuf: NodeBuffer.View get() = left?.firstBuf ?: buff
     val lastBuf: NodeBuffer.View get() = right?.lastBuf ?: buff
 
     val codepoints: Int by lazy {
-        var codepoints = left.codepoints + contentCodepoints + right.codepoints
-
-        if (buff.first().isLowSurrogate() && left?.last?.isHighSurrogate() == true) codepoints -= 1
-        if (buff.last().isHighSurrogate() && right?.first?.isLowSurrogate() == true) codepoints -= 1
-
-        codepoints
+        buff.buffer.configuration.accumulateCodepoint(
+            left = left.codepoints to left?.last,
+            middle = contentCodepoints to (buff.first() to buff.last()),
+            right = right.codepoints to right?.first,
+        )
     }
 
     val newlines: Int by lazy {
-        var newlines = left.newlines + contentNewlines + right.newlines
-
-        if (buff.first() == '\n' && left?.last == '\r') newlines -= 1
-        if (buff.last() == '\r' && right?.first == '\n') newlines -= 1
-
-        newlines
+        buff.buffer.configuration.accumulateLe(
+            left = left.newlines to left?.last,
+            middle = contentNewlines to (buff.first() to buff.last()),
+            right = right.newlines to right?.first,
+        )
     }
+
+    val charsSinceLastContentNewline: Int? by lazy {
+        val lastIdxInContent = buff.indexOfLast {
+            buff.buffer.configuration.isNewline(it)
+        }
+
+        when (lastIdxInContent) {
+            -1 -> null
+            else -> buff.length - lastIdxInContent - 1
+        }
+    }
+
+    val charsSinceLastNewline: Int? by lazy {
+        // If the right node contains a newline, use that value
+        right?.charsSinceLastNewline
+            // Otherwise, if this node has a trailing section to count use that + the full size of right
+            ?: charsSinceLastContentNewline?.plus(right.length)
+            // Otherwise, if the left node has a trailing section to count use that
+            ?: left?.charsSinceLastNewline?.plus(buff.length + right.length)
+    }
+
+    val halfCharsSinceLastNewline: Int?
+        get() = charsSinceLastContentNewline
+            ?: left?.charsSinceLastNewline?.plus(buff.length)
 
     fun takeBefore(index: Int): KordNode2? {
         return when {

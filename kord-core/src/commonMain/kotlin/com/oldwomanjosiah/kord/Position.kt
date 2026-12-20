@@ -2,6 +2,11 @@ package com.oldwomanjosiah.kord
 
 import kotlin.jvm.JvmInline
 
+/**
+ * 0-indexed file position, packed for efficiency.
+ *
+ * Columns are counted in UTF-16 code units (Kotlin `Char`), not code points.
+ */
 @JvmInline
 value class Position @PublishedApi internal constructor(
     @PublishedApi

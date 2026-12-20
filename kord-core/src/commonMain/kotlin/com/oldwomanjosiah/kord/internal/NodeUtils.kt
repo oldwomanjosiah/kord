@@ -48,18 +48,101 @@ fun KordConfig.countNewlines(
     startIndex: Int = 0,
     endIndexExclusive: Int = content.length,
 ): Int {
+    if (startIndex == endIndexExclusive) return 0
+
     return when (lineEndings) {
         KordConfig.Lines.LSP -> {
             var curr = 0
-            var idx = startIndex
+            var idx = startIndex + if (appendingToChar == '\r' && content[startIndex] == '\n') 1 else 0
+
             while (idx < endIndexExclusive) {
-                when (content[idx++]) {
-                    '\r' -> curr += 1
-                    '\n' -> if (idx != startIndex || appendingToChar != '\r') curr += 1
+                curr += when (content[idx++]) {
+                    '\r' -> {
+                        if (content.getOrNull(idx) == '\n') idx += 1
+
+                        1
+                    }
+
+                    '\n' -> 1
+
+                    else -> 0
                 }
             }
             curr
         }
+    }
+}
+
+fun KordConfig.isNewline(char: Char) = when (lineEndings) {
+    KordConfig.Lines.LSP -> char == '\n' ||  char == '\r'
+}
+
+fun KordConfig.newlinePairCorrection(left: Char?, right: Char?) = when (lineEndings) {
+    KordConfig.Lines.LSP -> if (left == '\r' && right == '\n') -1 else 0
+}
+
+fun KordConfig.codepintPairCorrection(left: Char?, right: Char?) =
+    if (left?.isHighSurrogate() == true && right?.isLowSurrogate() == true) -1 else 0
+
+fun KordConfig.accumulateLe(
+    left: Pair<Int, Char?>,
+    right: Pair<Int, Char?>,
+): Int = when (lineEndings) {
+    KordConfig.Lines.LSP -> {
+        val (leftCount, leftLast) = left
+        val (rightCount, rightFirst) = right
+
+        leftCount + rightCount + newlinePairCorrection(leftLast, rightFirst)
+    }
+}
+
+fun KordConfig.accumulateLe(
+    left: Pair<Int, Char?>,
+    middle: Pair<Int, Pair<Char, Char>>,
+    right: Pair<Int, Char?>,
+): Int = when (lineEndings) {
+    KordConfig.Lines.LSP -> {
+        val (leftCount, leftLast) = left
+        val (middleCount, middleChars) = middle
+        val (middleFirst, middleLast) = middleChars
+        val (rightCount, rightFirst) = right
+
+        leftCount +
+            middleCount +
+            rightCount +
+            newlinePairCorrection(leftLast, middleFirst) +
+            newlinePairCorrection(middleLast, rightFirst)
+    }
+}
+
+fun KordConfig.accumulateCodepoint(
+    left: Pair<Int, Char?>,
+    right: Pair<Int, Char?>,
+): Int = when (lineEndings) {
+    KordConfig.Lines.LSP -> {
+        val (leftCount, leftLast) = left
+        val (rightCount, rightFirst) = right
+
+        leftCount + rightCount + codepintPairCorrection(leftLast, rightFirst)
+    }
+}
+
+fun KordConfig.accumulateCodepoint(
+    left: Pair<Int, Char?>,
+    middle: Pair<Int, Pair<Char, Char>>,
+    right: Pair<Int, Char?>,
+): Int = when (lineEndings) {
+    KordConfig.Lines.LSP -> {
+        val (leftCount, leftLast) = left
+        val (middleCount, middleChars) = middle
+        val (middleFirst, middleLast) = middleChars
+        val (rightCount, rightFirst) = right
+
+        leftCount +
+            middleCount +
+            rightCount +
+            codepintPairCorrection(leftLast, middleFirst) +
+            codepintPairCorrection(middleLast, rightFirst)
     }
 }
 
