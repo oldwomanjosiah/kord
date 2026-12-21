@@ -121,8 +121,8 @@ interface Kord {
  * Represents the result of a single edit operation on a [Kord].
  */
 interface SourceMap {
-    val sourceKord: Kord
-    val resultKord: Kord
+    val sourceKord: Kord2
+    val resultKord: Kord2
 
     fun remapIndex(sourceIndex: Int): Int?
     fun remapRange(sourceRange: IntRange, truncate: Boolean = false): IntRange?

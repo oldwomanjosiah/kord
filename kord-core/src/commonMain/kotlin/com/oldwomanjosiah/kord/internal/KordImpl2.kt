@@ -11,14 +11,20 @@ import com.oldwomanjosiah.kord.TrackedKord
 internal class KordImpl2(
     override val configuration: KordConfig,
     val root: KordNode2?,
+    val randomProvider: () -> Int,
 ) : Kord2 {
-    fun editUntrack(block: MutableKord.() -> Unit): PersistentKord {
-        TODO("Not yet implemented")
-    }
+    fun editUntrack(block: MutableKord.() -> Unit): PersistentKord = MutableKordImpl(false, this)
+        .apply(block)
+        .currentRoot
+        .let(::PersistentKordImpl)
 
-    fun editTracked(block: MutableKord.() -> Unit): Pair<SourceMap, TrackedKord> {
-        TODO("Not yet implemented")
-    }
+    fun editTracked(block: MutableKord.() -> Unit): Pair<SourceMap, TrackedKord> = MutableKordImpl(true, this)
+        .apply(block)
+        .run {
+            val new = TrackedKordImpl(currentRoot)
+
+            SourceMapImpl(this@KordImpl2, new, edits) to new
+        }
 
     override fun isEmpty(): Boolean = root == null
 
