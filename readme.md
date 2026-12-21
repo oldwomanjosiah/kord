@@ -1,5 +1,7 @@
 # Kord, a Rope Implementation for Kotlin
 
+[![Documentation](https://github.com/oldwomanjosiah/kord/actions/workflows/docs.yml/badge.svg?label=Read)](https://oldwomanjosiah.github.io/kord/)
+
 Ropes are a data-structure which can be used for efficient editing of large blocks of text. This implementation is
 primarily based off of the [Implicit Treap][treap], a data-structure which combines a Binary Tree and a Heap to allow
 for converging to a balanced tree over the course of an edit session without explicit rebalancing. This allows for the
