@@ -126,7 +126,10 @@ internal class KordImpl2(
             }
         }
 
-        return indexToPositionInner(root!!, index, 0, 0, null)
+        // The only valid index in an empty kord is 0
+        if (root == null) return Position.Zero
+
+        return indexToPositionInner(root, index, 0, 0, null)
     }
 
     override fun positionToIndex(position: Position): Int {

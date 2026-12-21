@@ -184,13 +184,15 @@ fun KordConfig.countCodepoints(
     var curr = 0
     var idx = startIndex
 
-    // Skip over the high surrogate if we are appending it to a low surrogate,
+    if (startIndex == endIndexExclusive) return 0
+
+    // Skip over the low surrogate if we are appending it to a high surrogate,
     // since that pair will have already been counted by the previous content.
-    if (appendingToChar?.isLowSurrogate() == true && content[startIndex].isHighSurrogate()) idx += 1
+    if (codepintPairCorrection(appendingToChar, content[startIndex]) == -1) idx += 1
 
     while (idx < endIndexExclusive) {
-        // If we are currently pointing at a low surrogate,
-        // and the next char is a high skip over it.
+        // If we are currently pointing at a high surrogate,
+        // and the next char is a low skip over it.
         if (
             content[idx++].isHighSurrogate()
             && content.getOrNull(idx)?.isLowSurrogate() == true

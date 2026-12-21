@@ -36,7 +36,7 @@ internal class MutableKordImpl(
 
         if (root == null) {
             if (!charRange.isEmpty() || charRange.first != 0)
-                throw IllegalStateException("Cannot replace range [${charRange.first}, ${charRange.last}] of empty Kord")
+                throw IndexOutOfBoundsException("Cannot replace range [${charRange.first}, ${charRange.last}] of empty Kord")
 
             currentRoot = KordImpl2(
                 configuration,
@@ -54,7 +54,7 @@ internal class MutableKordImpl(
             charRange.first > charRange.last + 1
                 || charRange.first < 0
                 || charRange.last >= length
-        ) throw IllegalStateException("Cannot replace range [${charRange.first}, ${charRange.last}] of Kord with size $length")
+        ) throw IndexOutOfBoundsException("Cannot replace range [${charRange.first}, ${charRange.last}] of Kord with size $length")
 
         if (charRange.isEmpty()) {
             when (val at = charRange.first) {
@@ -64,13 +64,13 @@ internal class MutableKordImpl(
                     randomProvider
                 )
 
-                currentRoot.length -> KordImpl2(
+                currentRoot.length -> currentRoot = KordImpl2(
                     configuration,
                     KordNode2.joinSeam(root, inserting, true),
                     randomProvider
                 )
 
-                else -> KordImpl2(
+                else -> currentRoot = KordImpl2(
                     configuration,
                     root!!.split(at).let { (left, right) ->
                         KordNode2.joinSeam(

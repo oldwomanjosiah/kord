@@ -30,7 +30,7 @@ internal class KordNode2(
                         var start = 0
 
                         while (start < segment.length) {
-                            val thisBuf = buffer ?: newBuff(if (segmentIter.hasNext()) null else segment.length - start).also { buffer = it }
+                            val thisBuf = buffer ?: newBuff(if (segmentIter.hasNext()) null else minOf(segment.length - start, maxSegmentLength)).also { buffer = it }
 
                             val end = minOf(segment.length, start + (maxSegmentLength - thisBuf.length))
 
@@ -51,7 +51,7 @@ internal class KordNode2(
             return createBulk(viewIter, randomProvider)
         }
 
-        private fun createBulk(
+        internal fun createBulk(
             fromViews: Iterable<NodeBuffer.View>,
             randomProvider: () -> Int,
         ): KordNode2? {

@@ -1,5 +1,6 @@
 package com.oldwomanjosiah.kord.internal
 
+import com.oldwomanjosiah.kord.internal.KordNode2.Companion.mergeRight
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.shouldBe
@@ -11,7 +12,7 @@ import io.kotest.property.checkAll
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 
-/** [KordNode.createBulk]: building a treap from in-order chunks in one pass. */
+/** [KordNode2.createBulk]: building a treap from in-order chunks in one pass. */
 class KordNodeCreateBulkTest {
     /** Hands out [prios] in order, failing if asked for more than there are. */
     private class Prios(private val prios: List<Int>) : () -> Int {
@@ -21,16 +22,16 @@ class KordNodeCreateBulkTest {
         override fun invoke(): Int = prios[calls++]
     }
 
-    private fun bulk(chunks: List<String>, prios: List<Int>): KordNode =
-        KordNode.createBulk(Prios(prios), *chunks.map { view(it) }.toTypedArray())!!
+    private fun bulk(chunks: List<String>, prios: List<Int>): KordNode2 =
+        KordNode2.createBulk(chunks.map { view(it) }, Prios(prios))!!
 
     /** Tree shape with priorities, so two trees can be compared structurally. */
-    private fun KordNode?.shape(): String =
-        if (this == null) "." else "(${left.shape()} ${contents}@$prio ${right.shape()})"
+    private fun KordNode2?.shape(): String =
+        if (this == null) "." else "(${left.shape()} ${buff}@$prio ${right.shape()})"
 
     /** The same chunks and priorities, built with one merge per chunk. */
-    private fun viaMerge(chunks: List<String>, prios: List<Int>): KordNode? =
-        chunks.zip(prios).fold(null as KordNode?) { acc, (s, p) -> KordNode.merge(acc, leaf(s, p)) }
+    private fun viaMerge(chunks: List<String>, prios: List<Int>): KordNode2? =
+        chunks.zip(prios).fold(null as KordNode2?) { acc, (s, p) -> acc.mergeRight(leaf2(s, p)) }
 
     private val chunks = Arb.list(plainChunk, 1..40)
     private val crlfChunks = Arb.list(crlfChunk, 1..40)
@@ -41,12 +42,12 @@ class KordNodeCreateBulkTest {
     @Test
     fun `single view becomes a leaf`() {
         val v = view("abc")
-        val root = KordNode.createBulk({ 7 }, v)!!
+        val root = KordNode2.createBulk(listOf(v)) { 7 }!!
 
         root.left shouldBe null
         root.right shouldBe null
         root.prio shouldBe 7
-        root.contents shouldBeSameInstanceAs v
+        root.buff shouldBeSameInstanceAs v
         root.assertAggregates()
     }
 
@@ -100,7 +101,7 @@ class KordNodeCreateBulkTest {
             val provider = Prios(ps)
             val views = cs.map { view(it) }
 
-            val root = KordNode.createBulk(provider, *views.toTypedArray())
+            val root = KordNode2.createBulk(views, provider)
 
             provider.calls shouldBe cs.size
             root.allNodes().map { it.prio } shouldBe ps
@@ -112,9 +113,9 @@ class KordNodeCreateBulkTest {
         val whole = view("hello, world")
         val parts = listOf(whole.subSequence(0, 5), whole.subSequence(5, 7), whole.subSequence(7, 12))
 
-        val root = KordNode.createBulk(Prios(listOf(1, 3, 2)), *parts.toTypedArray())
+        val root = KordNode2.createBulk(parts, Prios(listOf(1, 3, 2)))
 
-        root.allNodes().map { it.contents }.zip(parts).forEach { (actual, expected) ->
+        root.allNodes().map { it.buff }.zip(parts).forEach { (actual, expected) ->
             actual shouldBeSameInstanceAs expected
         }
         root.text() shouldBe "hello, world"
@@ -152,10 +153,8 @@ class KordNodeCreateBulkTest {
     fun `two bulk trees merge into their concatenation`() = runTest {
         checkAll(chunks, chunks, seed) { a, b, sd ->
             val rng = kotlin.random.Random(sd)
-            val merged = KordNode.merge(
-                bulk(a, List(a.size) { rng.nextInt() }),
-                bulk(b, List(b.size) { rng.nextInt() }),
-            )
+            val merged = bulk(a, List(a.size) { rng.nextInt() })
+                .mergeRight(bulk(b, List(b.size) { rng.nextInt() }))
 
             merged.chunkTexts() shouldBe a + b
             merged.isHeapOrdered().shouldBeTrue()

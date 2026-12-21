@@ -125,6 +125,15 @@ interface SourceMap {
     val resultKord: Kord2
 
     fun remapIndex(sourceIndex: Int): Int?
+
+    /**
+     * Get the range in [resultKord] that [sourceRange] ended up as.
+     *
+     * Removed text is trimmed from the range, and text that replaced or was inserted inside of it is included.
+     *
+     * If nothing is left of the range this returns `null`, or when [truncate] is set, an empty range at the position
+     * where it used to be.
+     */
     fun remapRange(sourceRange: IntRange, truncate: Boolean = false): IntRange?
 }
 

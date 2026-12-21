@@ -1,7 +1,10 @@
 package com.oldwomanjosiah.kord.internal
 
 import com.oldwomanjosiah.kord.Kord
+import com.oldwomanjosiah.kord.Kord2
 import com.oldwomanjosiah.kord.KordConfig
+import com.oldwomanjosiah.kord.internal.KordNode2.Companion.mergeRight
+import com.oldwomanjosiah.kord.kord2Of
 import com.oldwomanjosiah.kord.kordOf
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
@@ -129,6 +132,83 @@ internal fun build(chunks: List<String>, rng: Random): KordNode? =
     chunks.fold(null as KordNode?) { acc, s -> KordNode.merge(acc, leaf(s, rng.nextInt())) }
 
 // ---------------------------------------------------------------------------
+// Kord2 helpers. Counterparts of the above, to be folded in when Kord2 replaces Kord.
+// ---------------------------------------------------------------------------
+
+/** Independent oracle for [KordConfig.Lines.LSP]: only CRLF, CR and LF are line breaks. */
+internal val lspLineBreak = Regex("\r\n|\r|\n")
+internal fun String.refLspNewlines(): Int = lspLineBreak.findAll(this).count()
+
+/** Independent oracle for codepoints: a high surrogate directly followed by a low one counts once. */
+internal fun String.refCodepoints(): Int = length - zipWithNext().count { (a, b) -> a.isHighSurrogate() && b.isLowSurrogate() }
+
+internal fun kord2Of(parts: List<String>, config: KordConfig = KordConfig.Default) =
+    kord2Of(*parts.toTypedArray(), config = config)
+
+/** A kord whose chunks are exactly [chunks], in a tree shape chosen by [rng]. */
+internal fun kord2OfChunks(chunks: List<String>, rng: Random = Random(0)) =
+    PersistentKordImpl(KordImpl2(KordConfig.Default, build2(chunks, rng), rng::nextInt))
+
+private val Kord2.root: KordNode2?
+    get() = when (this) {
+        is KordImpl2 -> root
+        is PersistentKordImpl -> delegate.root
+        is TrackedKordImpl -> delegate.root
+        is MutableKordImpl -> root
+        else -> error("Unknown Kord2 implementation")
+    }
+
+/** Reads the text from the tree directly, as [Kord2.get] and [Kord2.subSequence] are not implemented yet. */
+internal fun Kord2.text(): String = root.text()
+
+/** Checks [kord], and the values cached in its tree, against the expected [text]. */
+internal fun assertKordMatches(kord: Kord2, text: String) {
+    withClue("kord expected to be ${text.debug()}") {
+        kord.text() shouldBe text
+        kord.length shouldBe text.length
+        kord.isEmpty() shouldBe text.isEmpty()
+        kord.lines shouldBe text.refLspNewlines() + 1
+        kord.codepoints shouldBe text.refCodepoints()
+        kord.root.assertAggregates()
+    }
+}
+
+internal fun KordNode2?.text(): String = chunkTexts().joinToString("")
+
+internal fun KordNode2?.chunkTexts(): List<String> = allNodes().map { it.buff.toString() }
+
+internal fun KordNode2?.allNodes(): List<KordNode2> =
+    if (this == null) emptyList() else left.allNodes() + listOf(this) + right.allNodes()
+
+/** Max-heap on priority: no child outranks its parent. */
+internal fun KordNode2?.isHeapOrdered(): Boolean =
+    allNodes().all { node -> listOfNotNull(node.left, node.right).all { it.prio <= node.prio } }
+
+/** Every node's cached aggregates are correct for the text of its own subtree. */
+internal fun KordNode2?.assertAggregates() {
+    for (node in allNodes()) {
+        val t = node.text()
+        withClue("subtree ${t.debug()}") {
+            node.length shouldBe t.length
+            node.newlines shouldBe t.refLspNewlines()
+            node.codepoints shouldBe t.refCodepoints()
+            node.first shouldBe t.first()
+            node.last shouldBe t.last()
+        }
+    }
+}
+
+internal fun leaf2(s: String, prio: Int) = KordNode2(buff = view(s), prio = prio)
+
+/** Hand-built node with explicit children, for exact shapes. */
+internal fun node2(s: String, prio: Int, left: KordNode2? = null, right: KordNode2? = null) =
+    KordNode2(buff = view(s), prio = prio, left = left, right = right)
+
+/** Builds a treap whose in-order chunks are [chunks], via merge only. */
+internal fun build2(chunks: List<String>, rng: Random): KordNode2? =
+    chunks.fold(null as KordNode2?) { acc, s -> acc.mergeRight(leaf2(s, rng.nextInt())) }
+
+// ---------------------------------------------------------------------------
 // Generators
 // ---------------------------------------------------------------------------
 
@@ -143,6 +223,9 @@ internal fun chunkOf(chars: Arb<Char>, sizes: IntRange) =
 
 internal val plainChunk = chunkOf(plainChars, 1..8)
 internal val crlfChunk = chunkOf(crlfChars, 1..8)
+
+/** Unpaired and paired surrogates, so that pairs form and break at chunk boundaries. */
+internal val surrogateChunk = chunkOf(Arb.element('a', '\uD83D', '\uDE00', '\uD83D', '\uDE00'), 1..8)
 internal val anyString =
     chunkOf(Arb.element('a', ' ', '\r', '\n', '\u000B', '\u000C', '\u0085', ' ', ' '), 0..24)
 
