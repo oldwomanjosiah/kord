@@ -3,7 +3,9 @@ package com.oldwomanjosiah.kord
 import com.oldwomanjosiah.kord.internal.KordNode2
 import com.oldwomanjosiah.kord.internal.accumulateLe
 import com.oldwomanjosiah.kord.internal.countNewlines
+import com.oldwomanjosiah.kord.internal.findStartOfLine
 import com.oldwomanjosiah.kord.internal.isNewline
+import com.oldwomanjosiah.kord.internal.newlinePairCorrection
 import com.oldwomanjosiah.kord.internal.KordNode2.Companion.newlines
 import com.oldwomanjosiah.kord.internal.KordNode2.Companion.length
 import com.oldwomanjosiah.kord.internal.KordNode2.Companion.codepoints
@@ -124,32 +126,108 @@ internal class KordImpl2(
     }
 
     override fun positionToIndex(position: Position): Int {
+        fun outOfBounds(): Nothing =
+            throw IndexOutOfBoundsException("$position out of bounds for Kord with $lines lines")
+
         /**
-         * Get the index of the given position in the given node, assuming that the position is within the node.
+         * Get the absolute index of the first char of [line], which must start somewhere inside [node]
+         * (or directly after it).
          *
-         * This return a pair of the current index, and how many more characters are needed to reach the given position.
-         * If the second is non-zero, then the position was _after_ the end of the node, and the caller should continue searching forwards
-         * until that many chars are consumed.
+         * [accLines] and [accChars] are the newlines and chars that come before [node], so [line] is always
+         * absolute, and always greater than [accLines].
+         *
+         * [lastLeftChar] and [firstRightChar] are the chars directly on either side of [node], which are needed to
+         * recognise a line ending that is split across nodes.
          */
-        fun positionToIndexInner(
+        fun startOfLineInner(
             node: KordNode2,
-            position: Position,
+            line: Int,
+            accLines: Int,
+            accChars: Int,
             lastLeftChar: Char?,
-        ): Pair<Int, Int> {
-            when {
-                node.left != null && position.line <= node.left.newlines -> {
-                    val (curr, needs) = positionToIndexInner(
-                        node.left,
-                        position,
-                        lastLeftChar,
+            firstRightChar: Char?,
+        ): Int {
+            val linesBeforeContent = when {
+                node.left == null -> accLines
+
+                else -> configuration.accumulateLe(
+                    left = accLines to lastLeftChar,
+                    right = node.left.newlines to node.left.first,
+                )
+            }
+
+            val lastCharBeforeContent = node.left?.last ?: lastLeftChar
+
+            val linesAfterContent = configuration.accumulateLe(
+                left = linesBeforeContent to lastCharBeforeContent,
+                right = node.contentNewlines to node.buff.first(),
+            )
+
+            return when {
+                // The newline we want is in the left, so we can pretend this node doesn't exist
+                line <= linesBeforeContent -> startOfLineInner(
+                    node.left!!,
+                    line,
+                    accLines = accLines,
+                    accChars = accChars,
+                    lastLeftChar = lastLeftChar,
+                    firstRightChar = node.buff.first(),
+                )
+
+                // The newline we want is in the right, we accumulate left + this node and move down
+                line > linesAfterContent -> startOfLineInner(
+                    node.right!!,
+                    line,
+                    accLines = linesAfterContent,
+                    accChars = accChars + node.contentEnd,
+                    lastLeftChar = node.buff.last(),
+                    firstRightChar = firstRightChar,
+                )
+
+                // We are in the correct node, so we have to find the newline in the buffer
+                else -> {
+                    // When the buffer starts with the second half of a line ending, that line has already been counted,
+                    // but findStartOfLine will count it again. Look one line further to make up for it.
+                    val alreadyCounted =
+                        -configuration.newlinePairCorrection(lastCharBeforeContent, node.buff.first())
+
+                    val startInBuff = configuration.findStartOfLine(
+                        node.buff,
+                        line - linesBeforeContent + alreadyCounted,
                     )
 
-                    when (needs) {
-                        0 -> curr to needs
-                        
+                    check(startInBuff != -1) { "Line $line was not in the node that should contain it" }
+
+                    // When the newline is the last char in the buffer, its second half may be the next char after it
+                    val splitNewline = when (startInBuff) {
+                        node.buff.length -> -configuration.newlinePairCorrection(
+                            node.buff.last(),
+                            node.right?.first ?: firstRightChar,
+                        )
+
+                        else -> 0
                     }
+
+                    accChars + node.contentStart + startInBuff + splitNewline
                 }
             }
         }
+
+        if (position.line !in 0..<lines || position.column < 0) outOfBounds()
+
+        val startOfLine = when (position.line) {
+            0 -> 0
+            else -> startOfLineInner(root!!, position.line, 0, 0, null, null)
+        }
+
+        // Compared this way around so that a huge column can't overflow
+        if (position.column > length - startOfLine) outOfBounds()
+
+        val index = startOfLine + position.column
+
+        // A column past the end of its line lands in (or after) the line ending, which is a different position
+        if (position.column != 0 && indexToPosition(index) != position) outOfBounds()
+
+        return index
     }
 }

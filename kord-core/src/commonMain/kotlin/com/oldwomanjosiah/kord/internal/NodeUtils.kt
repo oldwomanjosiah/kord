@@ -115,6 +115,35 @@ fun KordConfig.accumulateLe(
     }
 }
 
+fun KordConfig.findStartOfLine(
+    inChars: CharSequence,
+    line: Int
+): Int {
+    var currentLineOffset = 0
+    var currentOffset = 0
+
+    if (line == 0) return 0
+    if (inChars.isEmpty()) return -1
+
+    do {
+        if (isNewline(inChars[currentOffset++])) {
+            currentLineOffset += 1
+
+            while (
+                currentOffset < inChars.length && newlinePairCorrection(
+                    inChars.getOrNull(currentOffset - 1),
+                    inChars.getOrNull(currentOffset),
+                ) == -1
+            ) ++currentOffset
+
+            if (currentLineOffset == line) return currentOffset
+        }
+
+    } while (currentOffset < inChars.length)
+
+    return -1
+}
+
 fun KordConfig.accumulateCodepoint(
     left: Pair<Int, Char?>,
     right: Pair<Int, Char?>,

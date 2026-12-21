@@ -17,6 +17,8 @@ value class Position @PublishedApi internal constructor(
         inline infix fun Int.atColumn(column: Int) = Position(
             this.toLong() shl 32 or (column.toLong() and 0xFFFFFFFFL)
         )
+
+        val Zero = Position(0L)
     }
 
     val line: Int inline get() = (packed shr 32).toInt()
