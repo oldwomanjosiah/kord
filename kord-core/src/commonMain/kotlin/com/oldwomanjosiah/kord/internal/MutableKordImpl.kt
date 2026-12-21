@@ -1,15 +1,16 @@
 package com.oldwomanjosiah.kord.internal
 
-import com.oldwomanjosiah.kord.Kord2
+import com.oldwomanjosiah.kord.Kord
+import com.oldwomanjosiah.kord.KordChunk
 import com.oldwomanjosiah.kord.KordConfig
 import com.oldwomanjosiah.kord.MutableKord
 import com.oldwomanjosiah.kord.Position
 
 internal class MutableKordImpl(
     internal val tracking: Boolean = false,
-    internal val originalKord: KordImpl2,
-): Kord2, MutableKord {
-    internal var currentRoot: KordImpl2 = originalKord
+    internal val originalKord: KordImpl,
+): Kord, MutableKord {
+    internal var currentRoot: KordImpl = originalKord
 
 
     override val length: Int get() = currentRoot.length
@@ -20,6 +21,8 @@ internal class MutableKordImpl(
     override fun isEmpty(): Boolean = currentRoot.isEmpty()
     override fun get(index: Int): Char = currentRoot[index]
     override fun subSequence(startIndex: Int, endIndex: Int): CharSequence = currentRoot.subSequence(startIndex, endIndex)
+    override fun chunks(charRange: IntRange): Iterable<KordChunk> = currentRoot.chunks(charRange)
+    override fun toString(): String = currentRoot.toString()
     override fun indexToPosition(index: Int): Position = currentRoot.indexToPosition(index)
     override fun positionToIndex(position: Position): Int = currentRoot.positionToIndex(position)
 
@@ -32,13 +35,13 @@ internal class MutableKordImpl(
     val randomProvider get() = currentRoot.randomProvider
 
     override fun replace(charRange: IntRange, contents: String): MutableKord {
-        val inserting = KordNode2.createBulk(configuration, listOf(contents), randomProvider)
+        val inserting = KordNode.createBulk(configuration, listOf(contents), randomProvider)
 
         if (root == null) {
             if (!charRange.isEmpty() || charRange.first != 0)
                 throw IndexOutOfBoundsException("Cannot replace range [${charRange.first}, ${charRange.last}] of empty Kord")
 
-            currentRoot = KordImpl2(
+            currentRoot = KordImpl(
                 configuration,
                 inserting,
                 randomProvider,
@@ -58,23 +61,23 @@ internal class MutableKordImpl(
 
         if (charRange.isEmpty()) {
             when (val at = charRange.first) {
-                0 -> currentRoot = KordImpl2(
+                0 -> currentRoot = KordImpl(
                     configuration,
-                    KordNode2.joinSeam(inserting, root, false),
+                    KordNode.joinSeam(inserting, root, false),
                     randomProvider
                 )
 
-                currentRoot.length -> currentRoot = KordImpl2(
+                currentRoot.length -> currentRoot = KordImpl(
                     configuration,
-                    KordNode2.joinSeam(root, inserting, true),
+                    KordNode.joinSeam(root, inserting, true),
                     randomProvider
                 )
 
-                else -> currentRoot = KordImpl2(
+                else -> currentRoot = KordImpl(
                     configuration,
                     root!!.split(at).let { (left, right) ->
-                        KordNode2.joinSeam(
-                            KordNode2.joinSeam(
+                        KordNode.joinSeam(
+                            KordNode.joinSeam(
                                 left,
                                 inserting,
                                 true,
@@ -95,10 +98,10 @@ internal class MutableKordImpl(
         val before = root!!.takeBefore(charRange.first)
         val after = root!!.takeAfterInclusive(charRange.last + 1)
 
-        currentRoot = KordImpl2(
+        currentRoot = KordImpl(
             configuration,
-            KordNode2.joinSeam(
-                KordNode2.joinSeam(
+            KordNode.joinSeam(
+                KordNode.joinSeam(
                     before,
                     inserting,
                     true

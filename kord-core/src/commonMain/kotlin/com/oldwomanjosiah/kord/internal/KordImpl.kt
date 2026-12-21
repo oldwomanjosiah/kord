@@ -3,211 +3,263 @@ package com.oldwomanjosiah.kord.internal
 import com.oldwomanjosiah.kord.Kord
 import com.oldwomanjosiah.kord.KordChunk
 import com.oldwomanjosiah.kord.KordConfig
-import com.oldwomanjosiah.kord.KordLine
+import com.oldwomanjosiah.kord.MutableKord
+import com.oldwomanjosiah.kord.PersistentKord
+import com.oldwomanjosiah.kord.Position
+import com.oldwomanjosiah.kord.SourceMap
+import com.oldwomanjosiah.kord.TrackedKord
+import com.oldwomanjosiah.kord.internal.KordNode.Companion.length
 
-/**
- * Rope Data Structure.
- */
-internal class KordImpl internal constructor(
-    internal val root: KordNode? = null,
-    internal val config: KordConfig,
-    internal val randomProvider: () -> Int,
-): Kord {
-    override val length: Int
-        get() = root.length
+internal class KordImpl(
+    override val configuration: KordConfig,
+    val root: KordNode?,
+    val randomProvider: () -> Int,
+) : Kord, CharSequence by KordCharSequence(root, 0, root.length) {
+    fun editUntrack(block: MutableKord.() -> Unit): PersistentKord = MutableKordImpl(false, this)
+        .apply(block)
+        .currentRoot
+        .let(::PersistentKordImpl)
 
-    /**
-     * Cached [hashCode]; 0 means not computed yet. A kord never changes, so the race between
-     * threads computing it is harmless: they all write the same value.
-     */
-    private var cachedHash = 0
+    fun editTracked(block: MutableKord.() -> Unit): Pair<SourceMap, TrackedKord> = MutableKordImpl(true, this)
+        .apply(block)
+        .run {
+            val new = TrackedKordImpl(currentRoot)
 
-    /**
-     * Content equality with any other [Kord]. Chunk boundaries and config do not matter.
-     *
-     * Nothing is copied. Chunks are compared in place, and runs of chars that both kords read
-     * from the same buffer slot (common between versions of one kord) are skipped without
-     * comparing them.
-     */
-    override fun equals(other: Any?): Boolean {
-        if (this === other) return true
-        if (other !is Kord) return false
-        if (length != other.length) return false
-
-        if (other is KordImpl) {
-            if (root === other.root) return true
-            if (lines != other.lines) return false
-
-            val theirHash = other.cachedHash
-            if (cachedHash != 0 && theirHash != 0 && cachedHash != theirHash) return false
+            SourceMapImpl(this@KordImpl, new, edits) to new
         }
-
-        return chunksEqual(chunkContents(), other.chunkContents())
-    }
-
-    /**
-     * `31 * hash + char` over every char, the same formula as [NodeBuffer.View.hashCode].
-     * Computed once, chunk by chunk, without copying.
-     */
-    override fun hashCode(): Int {
-        var hash = cachedHash
-        if (hash != 0 || root == null) return hash
-
-        for (chunk in root) {
-            hash = chunk.node.contents.hashInto(hash)
-        }
-
-        cachedHash = hash
-        return hash
-    }
-
-    /** Checks that [index] names a char: `0 until length`. */
-    private fun checkIndex(index: Int) {
-        if (index !in 0 until length) {
-            throw IndexOutOfBoundsException("Kord is $length chars long, cannot index at $index")
-        }
-    }
-
-    /** Checks that [at] is a position between chars, where text can be inserted or cut: `0..length`. */
-    private fun checkPosition(at: Int) {
-        if (at !in 0..length) {
-            throw IndexOutOfBoundsException("Kord is $length chars long, cannot cut at $at")
-        }
-    }
-
-    /** Checks that [range] lies inside the kord. An empty range only needs a valid start position. */
-    private fun checkRange(range: IntRange) {
-        if (range.isEmpty()) {
-            checkPosition(range.first)
-        } else if (range.first < 0 || range.last >= length) {
-            throw IndexOutOfBoundsException("Kord is $length chars long, cannot access $range")
-        }
-    }
-
-    private fun withRoot(root: KordNode?) = KordImpl(root, config, randomProvider)
-
-    /**
-     * Cuts the tree into the text before, inside and after an in-bounds [range].
-     *
-     * The end is cut first, so that both cuts are positions in the original text.
-     */
-    private fun cut(range: IntRange): Triple<KordNode?, KordNode?, KordNode?> {
-        val (rest, right) = root?.split(range.last + 1) ?: return Triple(null, null, null)
-        val (left, middle) = rest?.split(range.first) ?: (null to null)
-
-        return Triple(left, middle, right)
-    }
-
-    override fun get(index: Int): Char {
-        checkIndex(index)
-
-        return root!![index]
-    }
 
     override fun isEmpty(): Boolean = root == null
 
-    override val lines: Int get() = (root?.newlines ?: 0) + 1
+    override val lines: Int = (root?.newlines ?: 0) + 1
+    override val codepoints: Int = root?.codepoints ?: 0
+    override val length: Int = root?.length ?: 0
 
-    override fun charSequence(charRange: IntRange): CharSequence {
-        checkRange(charRange)
+    override fun chunks(charRange: IntRange): Iterable<KordChunk> {
+        if (
+            charRange.first !in 0..length
+                || (!charRange.isEmpty() && charRange.last >= length)
+        ) throw IndexOutOfBoundsException("Range $charRange out of bounds for length $length")
 
-        return KordCharSequence(this, if (charRange.isEmpty()) charRange.first until charRange.first else charRange)
+        return when {
+            charRange.isEmpty() -> emptyList()
+            else -> root!!.chunks(charRange)
+        }
     }
 
-    override fun insert(contents: String) = insert(length, contents)
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
 
-    override fun insert(at: Int, contents: String): KordImpl {
-        checkPosition(at)
+        val otherRoot = when (other) {
+            is KordImpl -> other.root
+            is PersistentKordImpl -> other.delegate.root
+            is TrackedKordImpl -> other.delegate.root
+            // This includes MutableKordImpl, whose contents can change
+            else -> return false
+        }
 
-        if (contents.isEmpty()) return this
+        return root.contentEquals(otherRoot)
+    }
 
-        val merged = when (at) {
-            0 -> KordNode.merge(
-                KordNode.merge(randomProvider, config, null, contents),
-                root,
-            )
+    override fun hashCode(): Int = root?.textHash ?: 0
 
-            length -> KordNode.merge(randomProvider, config, root, contents)
+    // Not included in the delegation to KordCharSequence, as toString is not a member of CharSequence
+    override fun toString(): String = subSequence(0, length).toString()
 
-            else -> {
-                // Will have root bc adding at 0 (only legal place in empty list) was already covered
-                val (left, right) = root!!.split(at)
+    override fun indexToPosition(index: Int): Position {
+        if (index !in 0..length)
+            throw IndexOutOfBoundsException("Index $index out of bounds for length $length")
 
-                KordNode.merge(
-                    KordNode.merge(
-                        randomProvider,
-                        config,
-                        left,
-                        contents,
-                    ),
-                    right,
-                )
+        fun indexToPositionInner(
+            node: KordNode,
+            index: Int,
+            accLines: Int,
+            accChars: Int,
+            lastLeftChar: Char?,
+        ): Position {
+            return when {
+                // Left of here we can pretend this node doesn't exist
+                index < node.contentStart -> indexToPositionInner(node.left!!, index, accLines, accChars, lastLeftChar)
+
+                // At or after the end, we accumulate left + this node and move down
+                index >= node.contentEnd -> {
+                    val accLines = when {
+                        node.left == null -> configuration.accumulateLe(
+                            left = accLines to lastLeftChar,
+                            right = node.contentNewlines to node.buff.first(),
+                        )
+
+                        else -> configuration.accumulateLe(
+                            left = accLines to lastLeftChar,
+                            middle = node.left.newlines to (node.left.edgeChars),
+                            right = node.contentNewlines to node.buff.first(),
+                        )
+                    }
+
+                    val accChars = node.halfCharsSinceLastNewline ?: (node.contentEnd + accChars)
+
+                    when {
+                        node.right == null -> Position(accLines, accChars)
+
+                        else -> indexToPositionInner(
+                            node.right,
+                            index - node.contentEnd,
+                            accLines = accLines,
+                            accChars = accChars,
+                            lastLeftChar = node.buff.last()
+                        )
+                    }
+                }
+
+                // We are in the correct node, so we have to accumulate left + part of this node
+                else -> {
+                    val partialBuff = when {
+                        index != node.contentStart -> node.buff.subSequence(0..<(index - node.contentStart))
+                        else -> ""
+                    }
+
+                    val partialNewlines = configuration.countNewlines(null, partialBuff)
+
+                    val newlines = when {
+                        node.left == null -> configuration.accumulateLe(
+                            left = accLines to lastLeftChar,
+                            right = partialNewlines to partialBuff.firstOrNull(),
+                        )
+
+                        else -> configuration.accumulateLe(
+                            left = accLines to lastLeftChar,
+                            middle = node.left.newlines to (node.left.edgeChars),
+                            right = partialNewlines to partialBuff.firstOrNull(),
+                        )
+                    }
+
+                    val positionInLine = when (val idx = partialBuff.indexOfLast { configuration.isNewline(it) }) {
+                        -1 -> {
+                            val colBeforeBuff = when (val l = node.left) {
+                                null -> accChars
+                                else -> l.charsSinceLastNewline ?: (accChars + l.length)
+
+                            }
+
+                            colBeforeBuff + partialBuff.length
+                        }
+
+                        else -> partialBuff.length - idx - 1
+                    }
+
+                    Position(newlines, positionInLine)
+                }
             }
         }
 
-        return withRoot(merged)
+        // The only valid index in an empty kord is 0
+        if (root == null) return Position.Zero
+
+        return indexToPositionInner(root, index, 0, 0, null)
     }
 
-    override fun replace(charRange: IntRange, contents: String): KordImpl {
-        checkRange(charRange)
+    override fun positionToIndex(position: Position): Int {
+        fun outOfBounds(): Nothing =
+            throw IndexOutOfBoundsException("$position out of bounds for Kord with $lines lines")
 
-        if (contents.isEmpty()) return remove(charRange)
-        if (charRange.isEmpty()) return insert(charRange.first, contents)
+        /**
+         * Get the absolute index of the first char of [line], which must start somewhere inside [node]
+         * (or directly after it).
+         *
+         * [accLines] and [accChars] are the newlines and chars that come before [node], so [line] is always
+         * absolute, and always greater than [accLines].
+         *
+         * [lastLeftChar] and [firstRightChar] are the chars directly on either side of [node], which are needed to
+         * recognise a line ending that is split across nodes.
+         */
+        fun startOfLineInner(
+            node: KordNode,
+            line: Int,
+            accLines: Int,
+            accChars: Int,
+            lastLeftChar: Char?,
+            firstRightChar: Char?,
+        ): Int {
+            val linesBeforeContent = when {
+                node.left == null -> accLines
 
-        val (left, _, right) = cut(charRange)
+                else -> configuration.accumulateLe(
+                    left = accLines to lastLeftChar,
+                    right = node.left.newlines to node.left.first,
+                )
+            }
 
-        return withRoot(KordNode.merge(KordNode.merge(randomProvider, config, left, contents), right))
-    }
+            val lastCharBeforeContent = node.left?.last ?: lastLeftChar
 
-    override fun remove(charRange: IntRange): KordImpl {
-        checkRange(charRange)
+            val linesAfterContent = configuration.accumulateLe(
+                left = linesBeforeContent to lastCharBeforeContent,
+                right = node.contentNewlines to node.buff.first(),
+            )
 
-        if (charRange.isEmpty()) return this
+            return when {
+                // The newline we want is in the left, so we can pretend this node doesn't exist
+                line <= linesBeforeContent -> startOfLineInner(
+                    node.left!!,
+                    line,
+                    accLines = accLines,
+                    accChars = accChars,
+                    lastLeftChar = lastLeftChar,
+                    firstRightChar = node.buff.first(),
+                )
 
-        val (left, _, right) = cut(charRange)
+                // The newline we want is in the right, we accumulate left + this node and move down
+                line > linesAfterContent -> startOfLineInner(
+                    node.right!!,
+                    line,
+                    accLines = linesAfterContent,
+                    accChars = accChars + node.contentEnd,
+                    lastLeftChar = node.buff.last(),
+                    firstRightChar = firstRightChar,
+                )
 
-        return withRoot(KordNode.merge(left, right))
-    }
+                // We are in the correct node, so we have to find the newline in the buffer
+                else -> {
+                    // When the buffer starts with the second half of a line ending, that line has already been counted,
+                    // but findStartOfLine will count it again. Look one line further to make up for it.
+                    val alreadyCounted =
+                        -configuration.newlinePairCorrection(lastCharBeforeContent, node.buff.first())
 
-    override fun chunks(charRange: IntRange): Iterable<KordChunk> {
-        checkRange(charRange)
+                    val startInBuff = configuration.findStartOfLine(
+                        node.buff,
+                        line - linesBeforeContent + alreadyCounted,
+                    )
 
-        if (charRange.isEmpty()) return emptyList()
+                    check(startInBuff != -1) { "Line $line was not in the node that should contain it" }
 
-        return root!!.view(charRange)
-    }
+                    // When the newline is the last char in the buffer, its second half may be the next char after it
+                    val splitNewline = when (startInBuff) {
+                        node.buff.length -> -configuration.newlinePairCorrection(
+                            node.buff.last(),
+                            node.right?.first ?: firstRightChar,
+                        )
 
+                        else -> 0
+                    }
 
-    override fun lines(lineRange: IntRange): Iterable<KordLine> {
-        TODO("Not yet implemented")
-    }
+                    accChars + node.contentStart + startInBuff + splitNewline
+                }
+            }
+        }
 
-    override fun lineRange(lineIdx: Int): IntRange {
-        TODO("Not yet implemented")
-    }
+        if (position.line !in 0..<lines || position.column < 0) outOfBounds()
 
-    fun split(at: Int): Pair<KordImpl, KordImpl> {
-        checkPosition(at)
+        val startOfLine = when (position.line) {
+            0 -> 0
+            else -> startOfLineInner(root!!, position.line, 0, 0, null, null)
+        }
 
-        val (lhs, rhs) = root?.split(at) ?: return Pair(this, this)
+        // Compared this way around so that a huge column can't overflow
+        if (position.column > length - startOfLine) outOfBounds()
 
-        return Pair(
-            withRoot(lhs),
-            withRoot(rhs),
-        )
-    }
+        val index = startOfLine + position.column
 
-    override fun edit(
-        charRange: IntRange,
-        block: Kord.(offset: Int) -> Kord,
-    ): KordImpl {
-        checkRange(charRange)
+        // A column past the end of its line lands in (or after) the line ending, which is a different position
+        if (position.column != 0 && indexToPosition(index) != position) outOfBounds()
 
-        val (left, region, right) = cut(charRange)
-        val new = withRoot(region).block(left.length)
-
-        require(new is KordImpl) { "edit's block must return a Kord created by this library, got ${new::class}" }
-
-        return withRoot(KordNode.merge(KordNode.merge(left, new.root), right))
+        return index
     }
 }

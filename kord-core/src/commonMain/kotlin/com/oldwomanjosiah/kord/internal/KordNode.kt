@@ -4,391 +4,396 @@ import com.oldwomanjosiah.kord.KordChunk
 import com.oldwomanjosiah.kord.KordConfig
 
 internal class KordNode(
-    val contents: NodeBuffer.View,
+    val buff: NodeBuffer.View,
 
-    /** Random Priority for balancing */
     val prio: Int,
-    val chunkNewlines: Int = contents.newlines,
-
     val left: KordNode? = null,
     val right: KordNode? = null,
-): Iterable<KordChunkImpl> {
-    init {
-        // Runs before the property initializers below, which rely on non-empty contents.
-        check(contents.isNotEmpty()) { "KordNode chunks must not be empty" }
-    }
 
-    /** Length of entire tree */
-    val length = left.length + right.length + contents.length
+    val contentNewlines: Int = buff.buffer.configuration.countNewlines(null, buff),
+    val contentCodepoints: Int = buff.buffer.configuration.countCodepoints(null, buff),
 
-    val firstIndex: Int = left?.length ?: 0
-    val endIndexExclusive: Int = firstIndex + contents.length
-
-    val firstChar: Char = left?.firstChar ?: contents.first()
-    val lastChar: Char = right?.lastChar ?: contents.last()
-
-    /** Count of newlines in entire tree */
-    val newlines = calculateNewlines()
-
-    fun calculateNewlines(): Int {
-        var newlines = left.newlines + right.newlines + chunkNewlines
-
-        // Correct for split newlines
-        if (left?.lastChar == '\r' && contents.first() == '\n') {
-            newlines -= 1
-        }
-
-        // Correct for split newlines
-        if (right?.firstChar == '\n' && contents.last() == '\r') {
-            newlines -= 1
-        }
-
-        return newlines
-    }
-
+    /** Hash of only [buff]. This is passed along to copies using the same [buff], even when it is not yet calculated. */
+    private val contentHash: Lazy<Int> = lazy { buff.hashCode() },
+) {
     companion object {
-        fun merge(left: KordNode?, right: KordNode?): KordNode? {
-            return when {
-                left == null -> right
-                right == null -> left
+        fun createBulk(
+            config: KordConfig,
+            fromTextSegments: Iterable<String>,
+            randomProvider: () -> Int,
+        ): KordNode? {
+            val maxSegmentLength = config.maxChunkSize * 3 / 4
 
-                left.prio >= right.prio -> left.with(left.left, merge(left.right, right))
-                else                    -> right.with(merge(left, right.left), right.right)
+            val viewIter = Iterable {
+                iterator {
+                    val newBuff = { requestedLen: Int? -> NodeBuffer(config, requestedLen ?: maxSegmentLength).view() }
+                    var buffer: NodeBuffer.View? = null
+
+                    val segmentIter = fromTextSegments.iterator()
+                    for (segment in segmentIter) {
+                        var start = 0
+
+                        while (start < segment.length) {
+                            val thisBuf = buffer ?: newBuff(if (segmentIter.hasNext()) null else minOf(segment.length - start, maxSegmentLength)).also { buffer = it }
+
+                            val end = minOf(segment.length, start + (maxSegmentLength - thisBuf.length))
+
+                            buffer = thisBuf.tryGrow(segment, start, end)!!
+                            start = end
+
+                            if (buffer!!.length >= maxSegmentLength) {
+                                yield(buffer!!)
+                                buffer = null
+                            }
+                        }
+                    }
+
+                    buffer?.takeIf { it.isNotEmpty() }?.let { yield(it)}
+                }
             }
+
+            return createBulk(viewIter, randomProvider)
         }
 
-        fun createBulk(randomProvider: () -> Int, vararg contents: NodeBuffer.View) = createBulk(randomProvider, contents.asList())
-
-        fun createBulk(
+        internal fun createBulk(
+            fromViews: Iterable<NodeBuffer.View>,
             randomProvider: () -> Int,
-            contents: List<NodeBuffer.View>,
         ): KordNode? {
-            if (contents.isEmpty()) return null
+            val iterator = fromViews.iterator()
 
-            val rightSpineStack = mutableListOf<KordNode>()
-            val currentNode = { rightSpineStack.lastOrNull() }
+            if (!iterator.hasNext()) return null
 
-            for (contents in contents) {
+            val stack = mutableListOf<KordNode>()
+            val currentNode = { stack.lastOrNull() }
+
+            for (view in iterator) {
                 val prio = randomProvider()
                 var leftChild: KordNode? = null
 
                 while (true) {
                     val currentNode = currentNode()?.takeIf { it.prio < prio } ?: break
-                    rightSpineStack.removeLast()
+                    stack.removeLast()
 
-                    leftChild = currentNode.with(right = leftChild)
+                    leftChild = currentNode.copy(right = leftChild)
                 }
 
-                rightSpineStack.add(KordNode(contents, prio, left = leftChild))
+                stack.add(KordNode(view, prio, left = leftChild))
             }
 
-            var result = rightSpineStack.removeLast()
-
-            while (true) {
-                val next = rightSpineStack.removeLastOrNull() ?: break
-                result = next.with(right = result)
-            }
-
-            return result
+            return stack.reduceRight { parent, right -> parent.copy(right = right) }
         }
 
-        fun createBulk(
-            randomProvider: () -> Int,
-            config: KordConfig,
-            contents: String,
-            startOffset: Int = 0,
-            endOffsetExclusive: Int = contents.length,
-            adjustContents: (currentOffset: Int, capacity: Int) -> Int,
-        ): KordNode? {
-            if (startOffset !in 0..endOffsetExclusive || endOffsetExclusive > contents.length)
-                throw IndexOutOfBoundsException("Cannot create nodes from span [$startOffset, $endOffsetExclusive) of string with length ${contents.length}")
+        val KordNode?.codepoints: Int get() = this?.codepoints ?: 0
+        val KordNode?.newlines: Int get() = this?.newlines ?: 0
+        val KordNode?.length: Int get() = this?.length ?: 0
 
-            if (startOffset == endOffsetExclusive) return null
-
-            var startOffset = startOffset
-
-            val values = buildList {
-                while (startOffset < endOffsetExclusive) {
-                    val remainingLength = endOffsetExclusive - startOffset
-
-                    val itemLength = when {
-                        remainingLength <= config.maxChunkSize -> remainingLength
-
-                        else -> adjustContents(startOffset, config.maxChunkSize)
-                            .takeIf { it in 1..config.maxChunkSize }
-                            ?: config.maxChunkSize
-                    }
-
-                    val value = NodeBuffer(
-                        config,
-                        contents,
-                        startOffset,
-                        startOffset + itemLength,
-                    ).view()
-
-                    add(value)
-
-                    startOffset += itemLength
-                }
+        internal fun KordNode?.mergeRight(right: KordNode?): KordNode? {
+            return when {
+                this == null -> right
+                right == null -> this
+                else -> this.mergeRight(right)
             }
-
-            return createBulk(randomProvider, values)
         }
 
-        /**
-         * Add the entirety of `contents` to the end of `left`. If only part of `contents` may be admitted,
-         * `adjustContents` will be called to allow for scanning forwards to find the next clean breakpoint.
-         *
-         * - `-1` may be returned if there is no clean breakpoint, which will cancel the operation
-         * - No adjustment will be offered if there is room for the entirety of `contents`
-         */
-        fun addAtEnd(
+        fun joinSeam(
             left: KordNode?,
-            contents: String,
-            adjustContents: (currentOffset: Int, capacity: Int) -> Int,
-        ): Pair<KordNode?, Int> {
-            val comboStack = mutableListOf<KordNode>()
-            if (left != null) comboStack.add(left)
-
-            while (true) comboStack.add(
-                comboStack.lastOrNull()?.right ?: break
-            )
-
-            val comboSegment = comboStack.lastOrNull() ?: return left to 0
-
-            val lengthToAdd = when {
-                comboSegment.contents.remainingCapacity >= contents.length -> contents.length
-                else -> minOf(
-                    adjustContents(0, comboSegment.contents.remainingCapacity),
-                    comboSegment.contents.remainingCapacity,
-                )
-            }
-
-            if (lengthToAdd <= 0) return left to 0
-
-            // TODO should I double check for newline-straddling here?
-
-            var newNewlines = contents.newlines(end = lengthToAdd)
-
-            if (comboSegment.contents.last() == '\r' && contents.first() == '\n') newNewlines -= 1
-
-            val newView = comboSegment.contents.tryGrow(contents, 0, lengthToAdd)!!
-
-            comboStack.removeLast()
-
-            val newRoot = comboStack.asReversed().fold(comboSegment.with(newView, chunkNewlines = newNewlines + comboSegment.chunkNewlines)) { right, old ->
-                old.with(right = right)
-            }
-
-            return newRoot to lengthToAdd
-        }
-
-        /**
-         * Only adjust split points to avoid splitting a `"\r\n"`, otherwise pull full chunks.
-         */
-        fun avoidSplittingNewlines(contents: String): (Int, Int) -> Int {
-            return { offset, maxLength ->
-                val end = offset + maxLength
-                var assumedReturn = maxLength
-
-                // Do not split the middle of a \r\n
-                if (contents[end] == '\n' && contents.getOrNull(end - 1) == '\r') {
-                    assumedReturn -= 1
-                }
-
-                assumedReturn
-            }
-        }
-
-        fun merge(
-            randomProvider: () -> Int,
-            config: KordConfig,
-            left: KordNode?,
-            contents: String,
+            right: KordNode?,
+            allowCompaction: Boolean = true,
         ): KordNode? {
-            val (leftTree, startOffset) = addAtEnd(left, contents, avoidSplittingNewlines(contents))
-            val rightTree = createBulk(randomProvider, config, contents, startOffset, adjustContents = avoidSplittingNewlines(contents))
+            if (left == null) return right
+            if (right == null) return left
 
-            return merge(leftTree, rightTree)
+            val lastLeftView = left.lastBuf
+            val firstRightView = right.firstBuf
+
+            if (
+                lastLeftView.buffer === firstRightView.buffer
+                    && lastLeftView.endIndexExclusive == firstRightView.startIndex
+            ) {
+                // TODO:
+                //     - This unnecessarily re-calculates the newlines and codepoints of the left node in linear time.
+                //       This could be calculated in constant time using just the correction factor from the seam
+                val left = left.withLastBuffer(lastLeftView.buffer[lastLeftView.startIndex..<firstRightView.endIndexExclusive])
+                val right = right.takeAfterInclusive(firstRightView.length)
+
+                return left.mergeRight(right)
+            } else if (
+                allowCompaction
+                    && lastLeftView.buffer.configuration.shouldCombineCopying(lastLeftView.length, firstRightView.length)
+            ) {
+                val (left, leftAte) = left.insertAtEnd(firstRightView.toString())
+                val right = right.takeAfterInclusive(firstRightView.length)
+
+                check(leftAte == firstRightView.length) { "Left did not consume all of right's first buffer" }
+
+                return left.mergeRight(right)
+            }
+
+            return left.mergeRight(right)
         }
     }
 
-    fun with(left: KordNode? = this.left, right: KordNode? = this.right) = KordNode(
-        contents,
-        prio,
-        chunkNewlines,
-        left,
-        right,
-    )
+    init {
+        require(buff.isNotEmpty()) { "Node buffer must not be empty" }
+    }
 
-    fun with(contents: NodeBuffer.View, chunkNewlines: Int = contents.newlines) = KordNode(
-        contents,
-        prio,
-        left = left,
-        right = right,
-    )
 
-    fun split(at: Int): Pair<KordNode?, KordNode?> {
+    val length = left.length + buff.length + right.length
+    val contentStart = left.length
+    val contentEnd = contentStart + buff.length
+
+    val last: Char get() = right?.last ?: buff.last()
+    val first: Char get() = left?.first ?: buff.first()
+    val edgeChars: Pair<Char, Char> get() = first to last
+
+    val firstBuf: NodeBuffer.View get() = left?.firstBuf ?: buff
+    val lastBuf: NodeBuffer.View get() = right?.lastBuf ?: buff
+
+    val codepoints: Int by lazy {
+        buff.buffer.configuration.accumulateCodepoint(
+            left = left.codepoints to left?.last,
+            middle = contentCodepoints to (buff.first() to buff.last()),
+            right = right.codepoints to right?.first,
+        )
+    }
+
+    val newlines: Int by lazy {
+        buff.buffer.configuration.accumulateLe(
+            left = left.newlines to left?.last,
+            middle = contentNewlines to (buff.first() to buff.last()),
+            right = right.newlines to right?.first,
+        )
+    }
+
+    val charsSinceLastContentNewline: Int? by lazy {
+        val lastIdxInContent = buff.indexOfLast {
+            buff.buffer.configuration.isNewline(it)
+        }
+
+        when (lastIdxInContent) {
+            -1 -> null
+            else -> buff.length - lastIdxInContent - 1
+        }
+    }
+
+    val charsSinceLastNewline: Int? by lazy {
+        // If the right node contains a newline, use that value
+        right?.charsSinceLastNewline
+            // Otherwise, if this node has a trailing section to count use that + the full size of right
+            ?: charsSinceLastContentNewline?.plus(right.length)
+            // Otherwise, if the left node has a trailing section to count use that
+            ?: left?.charsSinceLastNewline?.plus(buff.length + right.length)
+    }
+
+    val halfCharsSinceLastNewline: Int?
+        get() = charsSinceLastContentNewline
+            ?: left?.charsSinceLastNewline?.plus(buff.length)
+
+    private val lazyTextHash = lazy {
+        /** The hash of this text followed by [length] more chars with the hash [next] */
+        fun Int.thenHash(next: Int, length: Int) = this * hashFactorForLength(length) + next
+
+        (left?.textHash ?: 0)
+            .thenHash(contentHash.value, buff.length)
+            .thenHash(right?.textHash ?: 0, right.length)
+    }
+
+    /**
+     * Hash of all text in this tree, which does not depend on how that text is split into nodes.
+     *
+     * This has the same value as [String.hashCode] on the JVM: every char is multiplied by [HASH_PRIME] once for each
+     * char after it. Hashes for two pieces of text can be joined by doing the same to the whole of the first hash, so
+     * the hashes of unchanged subtrees are re-used after an edit.
+     */
+    val textHash: Int by lazyTextHash
+
+    /** Whether [textHash] is already calculated. */
+    val hasTextHash: Boolean get() = lazyTextHash.isInitialized()
+
+    operator fun get(index: Int): Char = when {
+        index < contentStart -> left!![index]
+        index >= contentEnd -> right!![index - contentEnd]
+        else -> buff[index - contentStart]
+    }
+
+    /** Non-empty chunks for the part of the text within [range], which must be in bounds. */
+    fun chunks(range: IntRange = 0..<length): Iterable<KordChunk> {
+        suspend fun SequenceScope<KordChunk>.yieldChunks(node: KordNode?, nodeStart: Int) {
+            // Skip entire subtrees outside the range
+            if (node == null || nodeStart > range.last || nodeStart + node.length <= range.first) return
+
+            yieldChunks(node.left, nodeStart)
+
+            val contentStart = nodeStart + node.contentStart
+            val contentEnd = nodeStart + node.contentEnd
+
+            val start = maxOf(contentStart, range.first)
+            val end = minOf(contentEnd, range.last + 1)
+
+            if (start < end) yield(
+                KordChunkImpl(
+                    node.buff.subSequence(start - contentStart, end - contentStart),
+                    start..<end,
+                )
+            )
+
+            yieldChunks(node.right, contentEnd)
+        }
+
+        return Iterable { iterator { yieldChunks(this@KordNode, 0) } }
+    }
+
+    fun takeBefore(index: Int): KordNode? {
         return when {
-            at == firstIndex -> left to with(left = null)
+            index !in 0..length -> throw IndexOutOfBoundsException("Cannot takeBefore index $index, NodeBuffer.View is length $length")
 
-            at == endIndexExclusive -> with(right = null) to right
+            index == 0 -> null
+            index == length -> this
 
-            at < firstIndex -> {
-                // Split in left subtree
-                val (ll, lr) = left?.split(at) ?: (null to null)
+            index <= contentStart -> left?.takeBefore(index)
 
-                ll to with(lr, right)
+            index <= contentEnd -> copy(
+                buff = buff.subSequence(0, index - contentStart),
+                right = null,
+            )
+
+            else -> copy(
+                right = right!!.takeBefore(index - contentEnd),
+            )
+        }
+    }
+
+    fun takeAfterInclusive(index: Int): KordNode? {
+        return when {
+            index !in 0..length -> throw IndexOutOfBoundsException("Cannot takeAfter index $index, NodeBuffer.View is length $length")
+
+            index == 0 -> this
+            index == length -> null
+
+            index <= contentStart -> copy(
+                left = left?.takeAfterInclusive(index),
+            )
+
+            index < contentEnd -> {
+                val buff = this.buff.subSequence(index - contentStart, this@KordNode.buff.length)
+
+                copy(
+                    buff = buff,
+                    left = null,
+                )
             }
 
-            at > endIndexExclusive -> {
-                // Split in right subtree
-                val (rl, rr) = right?.split(at - endIndexExclusive) ?: (null to null)
+            else -> right?.takeAfterInclusive(index - contentEnd)
+        }
+    }
 
-                with(left, rl) to rr
+    fun split(index: Int): Pair<KordNode?, KordNode?> {
+        return when {
+            index !in 0..length -> throw IndexOutOfBoundsException("Cannot split at index $index, NodeBuffer.View is length $length")
+
+            index == 0 -> null to this
+            index == length -> this to null
+
+            index <= contentStart -> {
+                val (leftSplit, rightSplit) = left!!.split(index)
+                leftSplit to copy(left = rightSplit)
+            }
+
+            index < contentEnd -> {
+                val leftBuff = buff.subSequence(0, index - contentStart)
+                val rightBuff = buff.subSequence(index - contentStart, buff.length)
+
+                val newLeft = copy(
+                    buff = leftBuff,
+                    right = null,
+                )
+
+                val newRight = copy(
+                    buff = rightBuff,
+                    left = null,
+                )
+
+                newLeft to newRight
             }
 
             else -> {
-                // Split in this node
-                val splitPoint = at - firstIndex
-
-                val cl = contents.subSequence(0, splitPoint)
-                val cr = contents.subSequence(splitPoint, contents.length)
-
-                when {
-                    cl.isEmpty() -> left to with(left = null)
-
-                    else -> KordNode(
-                        contents = cl,
-                        prio = prio,
-                        left = left,
-                        right = null,
-                    ) to KordNode(
-                        contents = cr,
-                        prio = prio,
-                        left = null,
-                        right = right,
-                    )
-                }
+                val (leftSplit, rightSplit) = right!!.split(index - contentEnd)
+                copy(right = leftSplit) to rightSplit
             }
         }
     }
 
-    operator fun get(at: Int): Char = if (at < firstIndex) {
-        left!![at]
-    } else if (at >= endIndexExclusive) {
-        right!![at - endIndexExclusive]
-    } else {
-        contents[at - firstIndex]
+    fun mergeRight(right: KordNode): KordNode {
+        return if (prio >= right.prio) copy(right = this.right.mergeRight(right))
+        else right.copy(left = this.mergeRight(right.left))
     }
 
-    fun view(viewRange: IntRange, offset: Int = 0): KordNodeView = if (viewRange.last < firstIndex) {
-        left!!.view(viewRange, offset)
-    } else if (viewRange.first >= endIndexExclusive) {
-        right!!.view(viewRange.first - endIndexExclusive..viewRange.last - endIndexExclusive, offset + endIndexExclusive)
-    } else {
-        KordNodeView(this, offset, viewRange)
+    fun copy(
+        left: KordNode? = this.left,
+        right: KordNode? = this.right,
+
+        prio: Int = this.prio,
+        buff: NodeBuffer.View = this.buff,
+        contentNewlines: Int = if (buff === this.buff) this.contentNewlines else buff.buffer.configuration.countNewlines(null, buff),
+        contentCodepoints: Int = if (buff === this.buff) this.contentCodepoints else buff.buffer.configuration.countCodepoints(null, buff),
+    ): KordNode {
+        return KordNode(
+            buff = buff,
+            left = left,
+            right = right,
+            prio = prio,
+            contentNewlines = contentNewlines,
+            contentCodepoints = contentCodepoints,
+            contentHash = if (buff === this.buff) this.contentHash else lazy { buff.hashCode() },
+        )
     }
 
-    fun asChunk(
-        currentOffset: Int,
-        startIdx: Int = 0,
-        endIdx: Int = contents.length,
-    ) = KordChunkImpl(
-        this,
-        currentOffset,
-        startIdx,
-        endIdx,
-    )
+    fun withLastBuffer(newBuffView: NodeBuffer.View): KordNode =
+        right?.withLastBuffer(newBuffView)?.let { copy(right = it) }
+            ?: copy(buff = newBuffView)
 
-    /** Calls [block] on this node, then its left child, then that child's left child, and so on. */
-    inline fun forEachLeftSpine(block: (KordNode) -> Unit) {
-        var current: KordNode? = this
+    fun insertAtEnd(
+        content: String,
+        startIndex: Int = 0,
+        endIndexExclusive: Int = content.length
+    ): Pair<KordNode, Int> {
+        if (content.isEmpty()) return this to 0
 
-        while (current != null) {
-            block(current)
-            current = current.left
-        }
-    }
+        right?.insertAtEnd(content, startIndex, endIndexExclusive)
+            ?.let { (newRight, consumed) -> return copy(right = newRight) to consumed }
 
-    override fun iterator(): Iterator<KordChunkImpl> {
-        class Iter(
-            val stack: MutableList<KordNode>,
-            var currentOffset: Int = 0,
-        ): Iterator<KordChunkImpl> {
-            override fun hasNext(): Boolean {
-                return stack.isNotEmpty()
-            }
+        val requestLen = endIndexExclusive - startIndex
 
-            override fun next(): KordChunkImpl {
-                val item = stack.removeLastOrNull() ?: throw NoSuchElementException("Iter Exhausted")
-
-                item.right?.forEachLeftSpine { stack.add(it) }
-                val offset = currentOffset
-
-                currentOffset += item.contents.length
-
-                return item.asChunk(offset)
-            }
+        val lengthToAdd = when {
+            buff.remainingCapacity >= requestLen -> requestLen
+            else -> minOf(buff.remainingCapacity, requestLen)
         }
 
-        val stack = mutableListOf<KordNode>()
-        forEachLeftSpine { stack.add(it) }
-
-        return Iter(stack)
-    }
-}
-
-internal data class KordChunkImpl(
-    val node: KordNode,
-    val nodeCharOffset: Int,
-    val startIdx: Int,
-    val endIdx: Int,
-) : KordChunk {
-    override val contents: CharSequence
-        get() = node.contents.subSequence(startIdx, endIdx)
-
-    override val contentsRange: IntRange
-        get() = startIdx + nodeCharOffset until endIdx + nodeCharOffset
-}
-
-/**
- * A view over [viewRangeInNode] of the subtree rooted at [node].
- *
- * @param nodeCharOffset absolute char offset of the start of [node]'s subtree.
- * @param viewRangeInNode range of chars to view, relative to the start of [node]'s subtree.
- */
-internal class KordNodeView(
-    val node: KordNode,
-    val nodeCharOffset: Int,
-    val viewRangeInNode: IntRange,
-): Iterable<KordChunkImpl> {
-    override fun iterator(): Iterator<KordChunkImpl> = iterator {
-        val viewStart = viewRangeInNode.first
-        val viewEndExclusive = viewRangeInNode.last + 1
-
-        if (viewStart >= viewEndExclusive) return@iterator
-
-        // Chunks from node.iterator() have nodeCharOffset relative to the start of node's subtree.
-        for (chunk in node) {
-            val chunkStart = chunk.nodeCharOffset + chunk.startIdx
-            val chunkEndExclusive = chunk.nodeCharOffset + chunk.endIdx
-
-            // Before the view; keep going
-            if (chunkEndExclusive <= viewStart) continue
-
-            // Past the view; done
-            if (chunkStart >= viewEndExclusive) break
-
-            yield(
-                chunk.copy(
-                    nodeCharOffset = chunk.nodeCharOffset + nodeCharOffset,
-                    startIdx = maxOf(chunk.startIdx, viewStart - chunk.nodeCharOffset),
-                    endIdx = minOf(chunk.endIdx, viewEndExclusive - chunk.nodeCharOffset),
-                )
+        val newContentLines = contentNewlines + buff.buffer.configuration
+            .countNewlines(
+                buff.last(),
+                content,
+                startIndex,
+                startIndex + lengthToAdd,
             )
 
-            if (chunkEndExclusive >= viewEndExclusive) break
-        }
+        val newContentCodepoints = contentCodepoints + buff.buffer.configuration
+            .countCodepoints(
+                buff.last(),
+                content,
+                startIndex,
+                startIndex + lengthToAdd,
+            )
+
+        return copy(
+            buff = buff.tryGrow(
+                content,
+                startIndex = startIndex,
+                endIndexExclusive = startIndex + lengthToAdd
+            )!!,
+            contentNewlines = newContentLines,
+            contentCodepoints = newContentCodepoints,
+        ) to lengthToAdd
     }
 }
+

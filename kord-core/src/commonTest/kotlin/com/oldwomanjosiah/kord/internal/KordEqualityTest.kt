@@ -2,6 +2,7 @@ package com.oldwomanjosiah.kord.internal
 
 import com.oldwomanjosiah.kord.Kord
 import com.oldwomanjosiah.kord.KordConfig
+import com.oldwomanjosiah.kord.PersistentKord
 import com.oldwomanjosiah.kord.kordOf
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
@@ -29,12 +30,12 @@ class KordEqualityTest {
         return (listOf(0) + cuts + s.length).distinct().sorted().zipWithNext { a, b -> s.substring(a, b) }
     }
 
-    private fun kordIn(config: KordConfig, parts: List<String>, rng: Random): Kord =
+    private fun kordIn(config: KordConfig, parts: List<String>, rng: Random): PersistentKord =
         kordOf(*parts.toTypedArray(), config = config, randomProvider = rng::nextInt)
 
     private fun assertEqualKords(a: Kord, b: Kord) {
-        a shouldBe b
-        b shouldBe a
+        (a == b).shouldBeTrue()
+        (b == a).shouldBeTrue()
         a.hashCode() shouldBe b.hashCode()
     }
 
@@ -68,22 +69,22 @@ class KordEqualityTest {
         val a = kordIn(tiny, listOf("abcdefgh", "ij"), Random(1))
         val b = kordIn(tiny, listOf("abcdefg", "hik"), Random(2))
 
-        a shouldNotBe b
-        b shouldNotBe a
+        (a == b).shouldBeFalse()
+        (b == a).shouldBeFalse()
     }
 
     @Test
     fun `a prefix is not equal`() {
-        kordOf("abc") shouldNotBe kordOf("abcd")
-        kordOf("abcd") shouldNotBe kordOf("abc")
+        (kordOf("abc") == kordOf("abcd")).shouldBeFalse()
+        (kordOf("abcd") == kordOf("abc")).shouldBeFalse()
     }
 
     @Test
     fun `empty kords are equal and hash to zero`() {
         assertEqualKords(kordOf(), kordOf(""))
         kordOf().hashCode() shouldBe 0
-        kordOf("a").remove(0..0) shouldBe kordOf()
-        kordOf() shouldNotBe kordOf("a")
+        (kordOf("a").remove(0..0) == kordOf()).shouldBeTrue()
+        (kordOf() == kordOf("a")).shouldBeFalse()
     }
 
     @Test
@@ -92,7 +93,7 @@ class KordEqualityTest {
 
         (kord as Any).equals("abc").shouldBeFalse()
         (kord as Any).equals(StringBuilder("abc")).shouldBeFalse()
-        (kord as Any).equals(kord.charSequence()).shouldBeFalse()
+        (kord as Any).equals(kord.subSequence(0, 3)).shouldBeFalse()
     }
 
     @Test
@@ -122,7 +123,7 @@ class KordEqualityTest {
         val edited = base.insert(5, ",").remove(5..5)
 
         assertEqualKords(base, edited)
-        base shouldNotBe base.insert(5, ",")
+        (base == base.insert(5, ",")).shouldBeFalse()
     }
 
     /**
@@ -173,5 +174,67 @@ class KordEqualityTest {
 
         val map = hashMapOf(kordOf("key") to 1)
         map[kordOf("k", "e", "y")] shouldBe 1
+    }
+
+    @Test
+    fun `persistent and tracked kords with the same text are equal`() {
+        val persistent = kordOf("abc")
+
+        assertEqualKords(persistent, kordOf("a", "bc").track())
+        assertEqualKords(persistent, persistent.track())
+        (persistent.track() == kordOf("abd")).shouldBeFalse()
+    }
+
+    @Test
+    fun `a mutable kord is only equal to itself`() {
+        val base = kordOf("abc")
+
+        base.edit {
+            (this as Any == base).shouldBeFalse()
+            (base as Any == this).shouldBeFalse()
+            (this == this@edit).shouldBeTrue()
+        }
+    }
+
+    @Test
+    fun `every node hashes its own text in any tree shape`() = runTest {
+        checkAll(Arb.list(crlfChunk, 1..12), seed) { chunks, sd ->
+            for (node in build(chunks, Random(sd)).allNodes()) {
+                node.textHash shouldBe node.text().fold(0) { h, c -> 31 * h + c.code }
+            }
+        }
+    }
+
+    @Test
+    fun `hashes are lazy and kept for unchanged subtrees`() {
+        val left = leaf("ab", -1)
+        val root = node("cd", 0, left = left, right = leaf("ef", -1))
+        root.allNodes().any { it.hasTextHash }.shouldBeFalse()
+
+        root.textHash
+        root.allNodes().all { it.hasTextHash }.shouldBeTrue()
+
+        val edited = root.copy(right = leaf("gh", -1))
+        edited.hasTextHash.shouldBeFalse()
+        edited.left!!.hasTextHash.shouldBeTrue()
+        edited.textHash shouldBe "abcdgh".fold(0) { h, c -> 31 * h + c.code }
+    }
+
+    /** The shared subtree sits at the same place in the text, but at a different depth. */
+    @Test
+    fun `trees sharing a subtree are compared around it`() {
+        fun treesSharing(shared: KordNode) = Pair(
+            node("ab", 10, right = node("gh", 5, left = shared)),
+            node("h", 10, left = node("g", 5, left = node("b", 4, left = leaf("a", 1), right = shared))),
+        )
+
+        val (a, b) = treesSharing(node("cd", 1, right = leaf("ef", 0)))
+        a.text() shouldBe b.text()
+        a.contentEquals(b).shouldBeTrue()
+
+        // Same shapes again, with the text outside of the shared subtree being different
+        val (c, _) = treesSharing(node("cd", 1, right = leaf("ef", 0)))
+        c.contentEquals(node("h", 10, left = node("x", 5, left = node("b", 4, left = leaf("a", 1), right = c.right!!.left))))
+            .shouldBeFalse()
     }
 }

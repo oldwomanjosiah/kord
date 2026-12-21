@@ -1,6 +1,6 @@
 package com.oldwomanjosiah.kord.internal
 
-import com.oldwomanjosiah.kord.kord2Of
+import com.oldwomanjosiah.kord.kordOf
 import io.kotest.assertions.assertSoftly
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
@@ -15,46 +15,46 @@ class KordInsertTest {
     @Test
     fun `insert at start middle and end`() {
         assertSoftly {
-            assertKordMatches(kord2Of("ab").insert(0, "X"), "Xab")
-            assertKordMatches(kord2Of("ab").insert(1, "X"), "aXb")
-            assertKordMatches(kord2Of("ab").insert(2, "X"), "abX")
+            assertKordMatches(kordOf("ab").insert(0, "X"), "Xab")
+            assertKordMatches(kordOf("ab").insert(1, "X"), "aXb")
+            assertKordMatches(kordOf("ab").insert(2, "X"), "abX")
         }
     }
 
     @Test
     fun `insert without a position appends`() {
-        assertKordMatches(kord2Of("ab").insert("cd"), "abcd")
-        assertKordMatches(kord2Of().insert("cd"), "cd")
+        assertKordMatches(kordOf("ab").insert("cd"), "abcd")
+        assertKordMatches(kordOf().insert("cd"), "cd")
     }
 
     @Test
     fun `insert into an empty kord`() {
-        assertKordMatches(kord2Of().insert(0, "abc"), "abc")
+        assertKordMatches(kordOf().insert(0, "abc"), "abc")
     }
 
     @Test
     fun `insert next to whitespace`() {
         assertSoftly {
-            assertKordMatches(kord2Of("a b").insert(1, "X"), "aX b")
-            assertKordMatches(kord2Of("a b").insert(2, "X"), "a Xb")
+            assertKordMatches(kordOf("a b").insert(1, "X"), "aX b")
+            assertKordMatches(kordOf("a b").insert(2, "X"), "a Xb")
         }
     }
 
     @Test
     fun `insert between CR and LF lands between them`() {
-        assertKordMatches(kord2Of("a\r\nb").insert(2, "X"), "a\rX\nb")
-        assertKordMatches(kord2Of("a\r", "\nb").insert(2, "X"), "a\rX\nb")
+        assertKordMatches(kordOf("a\r\nb").insert(2, "X"), "a\rX\nb")
+        assertKordMatches(kordOf("a\r", "\nb").insert(2, "X"), "a\rX\nb")
     }
 
     @Test
     fun `insert of empty text is a no-op`() {
-        assertKordMatches(kord2Of("abc").insert(1, ""), "abc")
-        assertKordMatches(kord2Of().insert(0, ""), "")
+        assertKordMatches(kordOf("abc").insert(1, ""), "abc")
+        assertKordMatches(kordOf().insert(0, ""), "")
     }
 
     @Test
     fun `insert does not modify the original`() {
-        val k = kord2Of("abc")
+        val k = kordOf("abc")
         k.insert(1, "X")
         assertKordMatches(k, "abc")
     }
@@ -62,9 +62,9 @@ class KordInsertTest {
     @Test
     fun `insert out of range throws`() {
         assertSoftly {
-            shouldThrow<IndexOutOfBoundsException> { kord2Of("abc").insert(-1, "x") }
-            shouldThrow<IndexOutOfBoundsException> { kord2Of("abc").insert(4, "x") }
-            shouldThrow<IndexOutOfBoundsException> { kord2Of().insert(1, "x") }
+            shouldThrow<IndexOutOfBoundsException> { kordOf("abc").insert(-1, "x") }
+            shouldThrow<IndexOutOfBoundsException> { kordOf("abc").insert(4, "x") }
+            shouldThrow<IndexOutOfBoundsException> { kordOf().insert(1, "x") }
         }
     }
 
@@ -85,7 +85,7 @@ class KordInsertTest {
 
     @Test
     fun `surrogate pair formed by an append is one codepoint`() {
-        val kord = kord2Of("a\uD83D").insert("\uDE00b")
+        val kord = kordOf("a\uD83D").insert("\uDE00b")
 
         assertKordMatches(kord, "a\uD83D\uDE00b")
         kord.codepoints shouldBe 3
@@ -93,7 +93,7 @@ class KordInsertTest {
 
     private fun checkAgainstModel(initial: List<String>, ops: List<Edit>) {
         val model = StringBuilder(initial.joinToString(""))
-        var kord = kord2Of(initial)
+        var kord = kordOf(initial)
 
         ops.forEachIndexed { i, op ->
             val at = op.position(model.length)

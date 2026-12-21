@@ -82,17 +82,12 @@ internal class NodeBuffer private constructor(
             return true
         }
 
-        override fun hashCode(): Int = hashInto(0)
-
-        /**
-         * Continues a `31 * hash + char` hash from [seed] over this view's chars, so a whole kord
-         * can be hashed chunk by chunk without copying.
-         */
-        internal fun hashInto(seed: Int): Int {
-            var hash = seed
+        /** Uses the same formula as [KordNode.textHash]. */
+        override fun hashCode(): Int {
+            var hash = 0
 
             for (i in startIndex until endIndexExclusive) {
-                hash = 31 * hash + buffer.buffer[i].code
+                hash = HASH_PRIME * hash + buffer.buffer[i].code
             }
 
             return hash

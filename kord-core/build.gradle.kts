@@ -13,7 +13,7 @@ plugins {
 }
 
 dokka {
-    moduleName.set("kord")
+    moduleName.set("kord-core")
 
     dokkaSourceSets.configureEach {
         sourceLink {
@@ -27,6 +27,8 @@ dokka {
             matchingRegex.set(""".*\.internal(\..*)?""")
             suppress.set(true)
         }
+
+        includes.from(layout.projectDirectory.file("module.md"))
     }
 }
 

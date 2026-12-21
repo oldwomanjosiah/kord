@@ -1,11 +1,11 @@
 package com.oldwomanjosiah.kord.internal
 
-import com.oldwomanjosiah.kord.Kord2
+import com.oldwomanjosiah.kord.Kord
 import com.oldwomanjosiah.kord.SourceMap
 
 internal class SourceMapImpl(
-    override val sourceKord: Kord2,
-    override val resultKord: Kord2,
+    override val sourceKord: Kord,
+    override val resultKord: Kord,
     val edits: List<Edit>
 ): SourceMap {
     data class Edit(
@@ -39,13 +39,10 @@ internal class SourceMapImpl(
         }
     }
 
-    override fun remapIndex(sourceIndex: Int): Int? =
+    override fun remapIndex(sourceIndex: Int): Int =
         edits.fold(sourceIndex) { acc, it -> it.remap(acc) }
 
-    override fun remapRange(
-        sourceRange: IntRange,
-        truncate: Boolean,
-    ): IntRange? {
+    override fun remapRange(sourceRange: IntRange): IntRange {
         var start = sourceRange.first
         var end = maxOf(start, sourceRange.last + 1)
 
@@ -57,9 +54,6 @@ internal class SourceMapImpl(
             end = if (wasEmpty) start else edit.remapEnd(end)
         }
 
-        return when {
-            start == end && !sourceRange.isEmpty() && !truncate -> null
-            else -> start..<end
-        }
+        return start..<end
     }
 }

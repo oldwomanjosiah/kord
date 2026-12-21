@@ -1,10 +1,9 @@
 package com.oldwomanjosiah.kord.internal
 
 import com.oldwomanjosiah.kord.SourceMap
-import com.oldwomanjosiah.kord.kord2Of
+import com.oldwomanjosiah.kord.kordOf
 import io.kotest.assertions.assertSoftly
 import io.kotest.assertions.withClue
-import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.property.Arb
 import io.kotest.property.arbitrary.int
@@ -25,15 +24,14 @@ class SourceMapRemapTest {
 
     /** The kords are only carried along by the map, never read, so they are left empty. */
     private fun mapOf(vararg edits: SourceMapImpl.Edit): SourceMap =
-        SourceMapImpl(kord2Of(), kord2Of(), edits.toList())
+        SourceMapImpl(kordOf(), kordOf(), edits.toList())
 
     private fun SourceMap.assertIndices(vararg expected: Pair<Int, Int>) = assertSoftly {
         for ((source, result) in expected) withClue("index $source") { remapIndex(source) shouldBe result }
     }
 
     /** Compares the ends, as all empty [IntRange]s are equal to each other wherever they are. */
-    private fun assertRange(actual: IntRange?, expected: IntRange) {
-        actual.shouldNotBeNull()
+    private fun assertRange(actual: IntRange, expected: IntRange) {
         (actual.first to actual.last) shouldBe (expected.first to expected.last)
     }
 
@@ -286,10 +284,8 @@ class SourceMapRemapTest {
         val map = mapOf(remove(3..4))
 
         assertSoftly {
-            for (truncate in listOf(false, true)) withClue("truncate = $truncate") {
-                assertRange(map.remapRange(1..2, truncate), 1..2)
-                assertRange(map.remapRange(5..6, truncate), 3..4)
-            }
+            assertRange(map.remapRange(1..2), 1..2)
+            assertRange(map.remapRange(5..6), 3..4)
         }
     }
 
@@ -340,7 +336,7 @@ class SourceMapRemapTest {
      */
     @Test
     fun `range shrinks around a removal inside it`() {
-        assertRange(mapOf(remove(3..4)).remapRange(1..6, truncate = true), 1..4)
+        assertRange(mapOf(remove(3..4)).remapRange(1..6), 1..4)
     }
 
     /**
@@ -356,8 +352,8 @@ class SourceMapRemapTest {
      * ```
      */
     @Test
-    fun `truncated range drops a removed end`() {
-        assertRange(mapOf(remove(2..4)).remapRange(1..3, truncate = true), 1..1)
+    fun `range drops a removed end`() {
+        assertRange(mapOf(remove(2..4)).remapRange(1..3), 1..1)
     }
 
     /**
@@ -371,8 +367,8 @@ class SourceMapRemapTest {
      * ```
      */
     @Test
-    fun `truncated range drops a removed start`() {
-        assertRange(mapOf(remove(2..4)).remapRange(3..6, truncate = true), 2..3)
+    fun `range drops a removed start`() {
+        assertRange(mapOf(remove(2..4)).remapRange(3..6), 2..3)
     }
 
     /**
@@ -382,32 +378,15 @@ class SourceMapRemapTest {
      * source  a b c d e f g h
      *             ^ ^ ^
      * result  a b f g h
-     * range   (none)
-     * ```
-     */
-    @Test
-    fun `fully removed range has no result`() {
-        val map = mapOf(remove(2..4))
-
-        assertSoftly {
-            map.remapRange(2..4) shouldBe null
-            map.remapRange(3..3) shouldBe null
-        }
-    }
-
-    /**
-     * ```
-     * index   0 1 2 3 4 5 6 7
-     * range       [---]
-     * source  a b c d e f g h
-     *             ^ ^ ^
-     * result  a b f g h
      * range       |                empty, at 2
      * ```
      */
     @Test
-    fun `fully removed range truncates to an empty range where it was`() {
-        assertRange(mapOf(remove(2..4)).remapRange(2..4, truncate = true), 2..<2)
+    fun `fully removed range is empty where it was`() {
+        val map = mapOf(remove(2..4))
+
+        assertRange(map.remapRange(2..4), 2..<2)
+        assertRange(map.remapRange(3..3), 2..<2)
     }
 
     /**
@@ -421,32 +400,12 @@ class SourceMapRemapTest {
      * step 1  a d e f
      *           ^
      * result  a e f
-     * range   (none)
+     * range     |                  empty, at 1
      * ```
      */
     @Test
-    fun `range removed over several edits has no result`() {
-        mapOf(remove(1..2), remove(1..1)).remapRange(1..3) shouldBe null
-    }
-
-    /**
-     * ```
-     * index   0 1 2 3 4 5 6 7
-     * range     [---]
-     * range         [-----]
-     * source  a b c d e f g h
-     *             ^ ^ ^
-     * result  a b f g h
-     * range     #
-     * range       [-]
-     * ```
-     */
-    @Test
-    fun `partly removed range is trimmed without truncate too`() {
-        val map = mapOf(remove(2..4))
-
-        assertRange(map.remapRange(1..3, truncate = false), 1..1)
-        assertRange(map.remapRange(3..6, truncate = false), 2..3)
+    fun `range removed over several edits is empty`() {
+        assertRange(mapOf(remove(1..2), remove(1..1)).remapRange(1..3), 1..<1)
     }
 
     /**
@@ -466,10 +425,8 @@ class SourceMapRemapTest {
     @Test
     fun `replaced range covers exactly the new text`() {
         assertSoftly {
-            for (truncate in listOf(false, true)) withClue("truncate = $truncate") {
-                assertRange(mapOf(replace(2..4, 2)).remapRange(2..4, truncate), 2..3)
-                assertRange(mapOf(replace(2..4, 4)).remapRange(2..4, truncate), 2..5)
-            }
+            assertRange(mapOf(replace(2..4, 2)).remapRange(2..4), 2..3)
+            assertRange(mapOf(replace(2..4, 4)).remapRange(2..4), 2..5)
         }
     }
 
@@ -504,11 +461,11 @@ class SourceMapRemapTest {
      * step 1  a b e
      *             |
      * result  a b X Y e
-     * range   (none)
+     * range           |            empty, at 4
      * ```
      */
     @Test
     fun `inserting where a range was removed does not bring it back`() {
-        mapOf(remove(2..3), insert(2, 2)).remapRange(2..3) shouldBe null
+        assertRange(mapOf(remove(2..3), insert(2, 2)).remapRange(2..3), 4..<4)
     }
 }

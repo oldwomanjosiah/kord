@@ -1,6 +1,6 @@
 package com.oldwomanjosiah.kord.internal
 
-import com.oldwomanjosiah.kord.kord2Of
+import com.oldwomanjosiah.kord.kordOf
 import io.kotest.assertions.assertSoftly
 import io.kotest.property.Arb
 import io.kotest.property.arbitrary.list
@@ -11,24 +11,24 @@ import kotlin.test.Test
 class KordFactoryTest {
     @Test
     fun `empty factory gives an empty kord`() {
-        assertKordMatches(kord2Of(), "")
+        assertKordMatches(kordOf(), "")
     }
 
     @Test
     fun `factory concatenates its arguments`() {
         assertSoftly {
-            assertKordMatches(kord2Of("ab"), "ab")
-            assertKordMatches(kord2Of("ab", "cd", "e"), "abcde")
-            assertKordMatches(kord2Of("a\r", "\nb"), "a\r\nb")
+            assertKordMatches(kordOf("ab"), "ab")
+            assertKordMatches(kordOf("ab", "cd", "e"), "abcde")
+            assertKordMatches(kordOf("a\r", "\nb"), "a\r\nb")
         }
     }
 
     @Test
     fun `empty arguments are ignored`() {
         assertSoftly {
-            assertKordMatches(kord2Of(""), "")
-            assertKordMatches(kord2Of("", ""), "")
-            assertKordMatches(kord2Of("", "ab", ""), "ab")
+            assertKordMatches(kordOf(""), "")
+            assertKordMatches(kordOf("", ""), "")
+            assertKordMatches(kordOf("", "ab", ""), "ab")
         }
     }
 
@@ -36,14 +36,14 @@ class KordFactoryTest {
     fun `text longer than a chunk is split up`() {
         val text = "0123456789".repeat(500)
 
-        assertKordMatches(kord2Of(text), text)
-        assertKordMatches(kord2Of("a", text, "b"), "a${text}b")
+        assertKordMatches(kordOf(text), text)
+        assertKordMatches(kordOf("a", text, "b"), "a${text}b")
     }
 
     @Test
     fun `factory matches the concatenation of any parts`() = runTest {
         checkAll(Arb.list(chunkOf(crlfChars, 0..8), 0..20)) { parts ->
-            assertKordMatches(kord2Of(parts), parts.joinToString(""))
+            assertKordMatches(kordOf(parts), parts.joinToString(""))
         }
     }
 }

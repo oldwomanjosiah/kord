@@ -1,11 +1,25 @@
 package com.oldwomanjosiah.kord
 
 interface EditableKord<T, M: EditableKord<M, Nothing>> {
+    /** Insert `contents` at `at`. */
     fun insert(at: Int, contents: String): T = edit { insert(at, contents) }
+
+    /** Insert `contents` at the end. */
     fun insert(contents: String): T = edit { insert(contents) }
+
+    /** Remove the chars within `charRange`. */
     fun remove(charRange: IntRange): T = edit { remove(charRange) }
+
+    /**
+     * Remove any contents at `charRange` and replace it with `contents`. This is more efficient than calling [remove]
+     * and [insert] in sequence.
+     */
     fun replace(charRange: IntRange, contents: String): T = edit { replace(charRange, contents) }
 
+    /**
+     * Perform multiple edits at once. Each edit applies to the result of the one before it, so later indices need to
+     * account for the earlier edits.
+     */
     fun edit(
         block: M.() -> Unit
     ): T

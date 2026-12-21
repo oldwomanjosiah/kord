@@ -1,5 +1,7 @@
 package com.oldwomanjosiah.kord.internal
 
+import com.oldwomanjosiah.kord.KordConfig
+import com.oldwomanjosiah.kord.internal.KordNode.Companion.newlines
 import io.kotest.assertions.assertSoftly
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
@@ -13,6 +15,8 @@ import kotlin.test.Test
 
 /** Line-break counting on strings, and the newline counts cached in tree nodes. */
 class NewlineCountTest {
+    private fun String.countNewlines() = KordConfig.Default.countNewlines(null, this)
+
     @Test
     fun `fixed cases`() {
         val cases = listOf(
@@ -28,28 +32,20 @@ class NewlineCountTest {
             "\r\r\n" to 2,
             "\r\n\r\n" to 2,
             "\r\n\n" to 2,
-            "\u000B" to 1,
-            "\u000C" to 1,
-            "\u0085" to 1,
-            " " to 1,
-            " " to 1,
-            " \n" to 2,
-            "\u0085\n" to 2,
             "a\r\nb\rc\nd" to 3,
         )
         assertSoftly {
-            for ((s, expected) in cases) withClue(s.debug()) { s.newlines shouldBe expected }
+            for ((s, expected) in cases) withClue(s.debug()) { s.countNewlines() shouldBe expected }
         }
     }
 
     @Test
-    fun `isNewline accepts exactly the Unicode line terminators`() {
-        val terminators = setOf('\n', '\u000B', '\u000C', '\r', '\u0085', ' ', ' ')
+    fun `isNewline accepts exactly the LSP line endings`() {
         assertSoftly {
             for (code in 0..0xFFFF) {
                 val c = code.toChar()
                 withClue("U+${code.toString(16).padStart(4, '0')}") {
-                    c.isNewline shouldBe (c in terminators)
+                    KordConfig.Default.isNewline(c) shouldBe (c == '\n' || c == '\r')
                 }
             }
         }
@@ -57,7 +53,7 @@ class NewlineCountTest {
 
     @Test
     fun `string count matches reference`() = runTest {
-        checkAll(anyString) { s -> withClue(s.debug()) { s.newlines shouldBe s.refNewlines() } }
+        checkAll(anyString) { s -> withClue(s.debug()) { s.countNewlines() shouldBe s.refNewlines() } }
     }
 
     @Test

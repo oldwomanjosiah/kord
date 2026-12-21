@@ -2,6 +2,7 @@ package com.oldwomanjosiah.kord.internal
 
 import com.oldwomanjosiah.kord.Kord
 import com.oldwomanjosiah.kord.KordConfig
+import com.oldwomanjosiah.kord.PersistentKord
 import com.oldwomanjosiah.kord.kordOf
 import io.kotest.assertions.withClue
 import io.kotest.matchers.ints.shouldBeLessThanOrEqual
@@ -23,7 +24,7 @@ import kotlin.test.Test
 class KordBufferReuseTest {
     private val tiny = KordConfig(maxChunkSize = 8, initialChunkSize = 2)
 
-    private fun tinyKord(vararg parts: String, rng: Random = Random(0)): Kord =
+    private fun tinyKord(vararg parts: String, rng: Random = Random(0)): PersistentKord =
         kordOf(*parts, config = tiny, randomProvider = rng::nextInt)
 
     private fun Kord.assertChunksBounded() {
@@ -71,8 +72,9 @@ class KordBufferReuseTest {
         assertKordMatches(kord, text)
         kord.assertChunksBounded()
 
-        // Appends fill the last chunk in place, so this is far fewer than one chunk per char.
-        kord.chunks().count() shouldBeLessThanOrEqual (text.length + tiny.maxChunkSize - 1) / tiny.maxChunkSize + 1
+        // Appends are combined into the last chunk until it is 3/4 full, so this is far fewer than one chunk per char.
+        val filledLength = tiny.maxChunkSize * 3 / 4
+        kord.chunks().count() shouldBeLessThanOrEqual (text.length + filledLength - 1) / filledLength
     }
 
     @Test
@@ -117,12 +119,12 @@ class KordBufferReuseTest {
     }
 
     private sealed interface Op {
-        fun apply(k: Kord): Kord
+        fun apply(k: PersistentKord): PersistentKord
         fun apply(s: String): String
     }
 
     private data class Ins(val at: Int, val text: String) : Op {
-        override fun apply(k: Kord) = k.insert(at, text)
+        override fun apply(k: PersistentKord) = k.insert(at, text)
         override fun apply(s: String): String {
             val cut = at
             return s.substring(0, cut) + text + s.substring(cut)
@@ -130,7 +132,7 @@ class KordBufferReuseTest {
     }
 
     private data class Rem(val range: IntRange) : Op {
-        override fun apply(k: Kord) = k.remove(range)
+        override fun apply(k: PersistentKord) = k.remove(range)
         override fun apply(s: String): String {
             val end = range.last + 1
             val start = range.first
@@ -139,7 +141,7 @@ class KordBufferReuseTest {
     }
 
     private data class Rep(val range: IntRange, val text: String) : Op {
-        override fun apply(k: Kord) = k.replace(range, text)
+        override fun apply(k: PersistentKord) = k.replace(range, text)
         override fun apply(s: String): String {
             val end = range.last + 1
             val start = range.first

@@ -1,6 +1,6 @@
 package com.oldwomanjosiah.kord.internal
 
-import com.oldwomanjosiah.kord.Kord2
+import com.oldwomanjosiah.kord.Kord
 import com.oldwomanjosiah.kord.Position
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
@@ -16,14 +16,14 @@ import kotlin.test.Test
 class KordPositionTest {
     /** The `[start, end]` index range of every line in the string, excluding its line ending. */
     private fun String.refLines(): List<IntRange> {
-        val breaks = lspLineBreak.findAll(this).map { it.range }.toList()
+        val breaks = lineBreak.findAll(this).map { it.range }.toList()
         val starts = listOf(0) + breaks.map { it.last + 1 }
         val ends = breaks.map { it.first } + length
 
         return starts.zip(ends) { start, end -> start..end }
     }
 
-    private fun assertPositionsMatch(kord: Kord2, text: String) {
+    private fun assertPositionsMatch(kord: Kord, text: String) {
         val lines = text.refLines()
         kord.lines shouldBe lines.size
 
@@ -51,7 +51,7 @@ class KordPositionTest {
 
     @Test
     fun `empty kord only has the zero position`() {
-        val kord = kord2OfChunks(emptyList())
+        val kord = kordOfChunks(emptyList())
 
         kord.positionToIndex(Position.Zero) shouldBe 0
         kord.indexToPosition(0) shouldBe Position.Zero
@@ -62,14 +62,14 @@ class KordPositionTest {
     @Test
     fun `line spanning several chunks`() = runTest {
         checkAll(seed) { sd ->
-            assertPositionsMatch(kord2OfChunks(listOf("a\nb", "cd", "ef", "g\nh"), Random(sd)), "a\nbcdefg\nh")
+            assertPositionsMatch(kordOfChunks(listOf("a\nb", "cd", "ef", "g\nh"), Random(sd)), "a\nbcdefg\nh")
         }
     }
 
     @Test
     fun `CRLF split across chunks in every tree shape`() = runTest {
         checkAll(seed) { sd ->
-            assertPositionsMatch(kord2OfChunks(listOf("a\r", "\n", "b\r", "\nc\r", "\r"), Random(sd)), "a\r\nb\r\nc\r\r")
+            assertPositionsMatch(kordOfChunks(listOf("a\r", "\n", "b\r", "\nc\r", "\r"), Random(sd)), "a\r\nb\r\nc\r\r")
         }
     }
 
@@ -77,7 +77,7 @@ class KordPositionTest {
     fun `positions match reference`() = runTest {
         checkAll(Arb.list(crlfChunk, 1..12), seed) { chunks, sd ->
             withClue("chunks ${chunks.map { it.debug() }}") {
-                assertPositionsMatch(kord2OfChunks(chunks, Random(sd)), chunks.joinToString(""))
+                assertPositionsMatch(kordOfChunks(chunks, Random(sd)), chunks.joinToString(""))
             }
         }
     }

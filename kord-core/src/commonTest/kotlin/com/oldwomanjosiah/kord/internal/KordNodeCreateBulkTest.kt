@@ -1,6 +1,6 @@
 package com.oldwomanjosiah.kord.internal
 
-import com.oldwomanjosiah.kord.internal.KordNode2.Companion.mergeRight
+import com.oldwomanjosiah.kord.internal.KordNode.Companion.mergeRight
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.shouldBe
@@ -12,7 +12,7 @@ import io.kotest.property.checkAll
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 
-/** [KordNode2.createBulk]: building a treap from in-order chunks in one pass. */
+/** [KordNode.createBulk]: building a treap from in-order chunks in one pass. */
 class KordNodeCreateBulkTest {
     /** Hands out [prios] in order, failing if asked for more than there are. */
     private class Prios(private val prios: List<Int>) : () -> Int {
@@ -22,16 +22,16 @@ class KordNodeCreateBulkTest {
         override fun invoke(): Int = prios[calls++]
     }
 
-    private fun bulk(chunks: List<String>, prios: List<Int>): KordNode2 =
-        KordNode2.createBulk(chunks.map { view(it) }, Prios(prios))!!
+    private fun bulk(chunks: List<String>, prios: List<Int>): KordNode =
+        KordNode.createBulk(chunks.map { view(it) }, Prios(prios))!!
 
     /** Tree shape with priorities, so two trees can be compared structurally. */
-    private fun KordNode2?.shape(): String =
+    private fun KordNode?.shape(): String =
         if (this == null) "." else "(${left.shape()} ${buff}@$prio ${right.shape()})"
 
     /** The same chunks and priorities, built with one merge per chunk. */
-    private fun viaMerge(chunks: List<String>, prios: List<Int>): KordNode2? =
-        chunks.zip(prios).fold(null as KordNode2?) { acc, (s, p) -> acc.mergeRight(leaf2(s, p)) }
+    private fun viaMerge(chunks: List<String>, prios: List<Int>): KordNode? =
+        chunks.zip(prios).fold(null as KordNode?) { acc, (s, p) -> acc.mergeRight(leaf(s, p)) }
 
     private val chunks = Arb.list(plainChunk, 1..40)
     private val crlfChunks = Arb.list(crlfChunk, 1..40)
@@ -42,7 +42,7 @@ class KordNodeCreateBulkTest {
     @Test
     fun `single view becomes a leaf`() {
         val v = view("abc")
-        val root = KordNode2.createBulk(listOf(v)) { 7 }!!
+        val root = KordNode.createBulk(listOf(v)) { 7 }!!
 
         root.left shouldBe null
         root.right shouldBe null
@@ -101,7 +101,7 @@ class KordNodeCreateBulkTest {
             val provider = Prios(ps)
             val views = cs.map { view(it) }
 
-            val root = KordNode2.createBulk(views, provider)
+            val root = KordNode.createBulk(views, provider)
 
             provider.calls shouldBe cs.size
             root.allNodes().map { it.prio } shouldBe ps
@@ -113,7 +113,7 @@ class KordNodeCreateBulkTest {
         val whole = view("hello, world")
         val parts = listOf(whole.subSequence(0, 5), whole.subSequence(5, 7), whole.subSequence(7, 12))
 
-        val root = KordNode2.createBulk(parts, Prios(listOf(1, 3, 2)))
+        val root = KordNode.createBulk(parts, Prios(listOf(1, 3, 2)))
 
         root.allNodes().map { it.buff }.zip(parts).forEach { (actual, expected) ->
             actual shouldBeSameInstanceAs expected

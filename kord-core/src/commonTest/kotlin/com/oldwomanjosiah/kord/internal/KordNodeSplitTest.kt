@@ -1,6 +1,7 @@
 package com.oldwomanjosiah.kord.internal
 
 import io.kotest.assertions.assertSoftly
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -16,21 +17,21 @@ import kotlin.test.Test
 class KordNodeSplitTest {
     @Test
     fun `split at 0 of a single chunk puts everything on the right`() {
-        val (l, r) = leaf2("ab", 0).split(0)
+        val (l, r) = leaf("ab", 0).split(0)
         l.text() shouldBe ""
         r.text() shouldBe "ab"
     }
 
     @Test
     fun `split at end of a single chunk puts everything on the left`() {
-        val (l, r) = leaf2("ab", 0).split(2)
+        val (l, r) = leaf("ab", 0).split(2)
         l.text() shouldBe "ab"
         r.text() shouldBe ""
     }
 
     @Test
     fun `split at a chunk boundary with children keeps order`() {
-        val root = node2("b", 10, left = leaf2("a", 1), right = leaf2("c", 1))
+        val root = node("b", 10, left = leaf("a", 1), right = leaf("c", 1))
 
         val (l1, r1) = root.split(1)
         l1.text() shouldBe "a"
@@ -44,16 +45,16 @@ class KordNodeSplitTest {
     @Test
     fun `split next to whitespace keeps the whitespace on the correct side`() {
         assertSoftly {
-            leaf2("a b", 0).split(1).let { (l, r) -> l.text() shouldBe "a"; r.text() shouldBe " b" }
-            leaf2("a b", 0).split(2).let { (l, r) -> l.text() shouldBe "a "; r.text() shouldBe "b" }
-            leaf2(" ab", 0).split(1).let { (l, r) -> l.text() shouldBe " "; r.text() shouldBe "ab" }
-            leaf2("ab\t", 0).split(2).let { (l, r) -> l.text() shouldBe "ab"; r.text() shouldBe "\t" }
+            leaf("a b", 0).split(1).let { (l, r) -> l.text() shouldBe "a"; r.text() shouldBe " b" }
+            leaf("a b", 0).split(2).let { (l, r) -> l.text() shouldBe "a "; r.text() shouldBe "b" }
+            leaf(" ab", 0).split(1).let { (l, r) -> l.text() shouldBe " "; r.text() shouldBe "ab" }
+            leaf("ab\t", 0).split(2).let { (l, r) -> l.text() shouldBe "ab"; r.text() shouldBe "\t" }
         }
     }
 
     @Test
     fun `split inside a whitespace chunk with children keeps order`() {
-        val root = node2("  ", 10, left = leaf2("a", 1), right = leaf2("b", 1))
+        val root = node("  ", 10, left = leaf("a", 1), right = leaf("b", 1))
         val (l, r) = root.split(2) // "a " | " b"
         l.text() shouldBe "a "
         r.text() shouldBe " b"
@@ -62,7 +63,7 @@ class KordNodeSplitTest {
     @Test
     fun `split yields prefix and suffix at every position`() = runTest {
         checkAll(Arb.list(plainChunk, 1..12), seed) { chunks, sd ->
-            val tree = build2(chunks, Random(sd))!!
+            val tree = build(chunks, Random(sd))!!
             val text = chunks.joinToString("")
 
             for (at in 0..text.length) {
@@ -81,14 +82,14 @@ class KordNodeSplitTest {
 
     @Test
     fun `split inside a CRLF chunk cuts between the CR and LF`() {
-        val (l, r) = leaf2("a\r\nb", 0).split(2)
+        val (l, r) = leaf("a\r\nb", 0).split(2)
         l.text() shouldBe "a\r"
         r.text() shouldBe "\nb"
     }
 
     @Test
     fun `split inside a lone CRLF chunk with children keeps order`() {
-        val root = node2("\r\n", 10, left = leaf2("a", 1), right = leaf2("b", 1))
+        val root = node("\r\n", 10, left = leaf("a", 1), right = leaf("b", 1))
         val (l, r) = root.split(2) // between CR and LF
         l.text() shouldBe "a\r"
         r.text() shouldBe "\nb"
@@ -96,7 +97,7 @@ class KordNodeSplitTest {
 
     @Test
     fun `split between a CR chunk and an LF chunk cuts exactly there`() {
-        val root = node2("\nb", 10, left = leaf2("a\r", 1))
+        val root = node("\nb", 10, left = leaf("a\r", 1))
         val (l, r) = root.split(2)
         l.text() shouldBe "a\r"
         r.text() shouldBe "\nb"
@@ -105,7 +106,7 @@ class KordNodeSplitTest {
     @Test
     fun `split cuts exactly where asked and preserves text`() = runTest {
         checkAll(Arb.list(crlfChunk, 1..12), seed) { chunks, sd ->
-            val tree = build2(chunks, Random(sd))!!
+            val tree = build(chunks, Random(sd))!!
             val text = chunks.joinToString("")
 
             for (at in 0..text.length) {
@@ -121,6 +122,14 @@ class KordNodeSplitTest {
                     r.assertAggregates()
                 }
             }
+        }
+    }
+
+    @Test
+    fun `split out of range throws`() {
+        assertSoftly {
+            shouldThrow<IndexOutOfBoundsException> { leaf("abc", 0).split(-1) }
+            shouldThrow<IndexOutOfBoundsException> { leaf("abc", 0).split(4) }
         }
     }
 }

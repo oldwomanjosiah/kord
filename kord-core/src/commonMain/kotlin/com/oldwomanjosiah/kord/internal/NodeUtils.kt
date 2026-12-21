@@ -3,44 +3,6 @@ package com.oldwomanjosiah.kord.internal
 import com.oldwomanjosiah.kord.KordConfig
 import com.oldwomanjosiah.kord.internal.NodeBuffer.View
 
-internal val Char.isNewline: Boolean inline get() = when (this) {
-    '\n', '\r', '\u000B', '\u000C', '\u0085', '\u2028', '\u2029' -> true
-    else -> false
-}
-
-internal val CharSequence.newlines: Int get() = newlines()
-
-internal fun CharSequence.newlines(start: Int = 0, end: Int = length): Int {
-    if (start !in 0..length || end > length)
-        throw IndexOutOfBoundsException("Cannot count newlines in span [$start, $end) of CharSequence with length $length")
-
-    var idx = start
-    var count = 0
-
-    while (idx < end) {
-        val curr = get(idx)
-        val next = getOrNull(idx + 1)
-
-        idx += when {
-            curr == '\r' && next == '\n' -> {
-                count += 1
-
-                2
-            }
-
-            curr.isNewline -> {
-                count += 1
-
-                1
-            }
-
-            else -> 1
-        }
-    }
-
-    return count
-}
-
 fun KordConfig.countNewlines(
     appendingToChar: Char?,
     content: CharSequence,
@@ -204,8 +166,24 @@ fun KordConfig.countCodepoints(
     return curr
 }
 
-internal val KordNode?.length: Int inline get() = this?.length ?: 0
-internal val KordNode?.newlines: Int inline get() = this?.newlines ?: 0
+/** Multiplier for text hashes, the same one as used by [String.hashCode] on the JVM. */
+internal const val HASH_PRIME = 31
+
+/** [HASH_PRIME] to the power of [length], by repeated squaring. Overflow is expected. */
+internal fun hashFactorForLength(length: Int): Int {
+    var result = 1
+    var base = HASH_PRIME
+    var remaining = length
+
+    while (remaining > 0) {
+        if (remaining and 1 == 1) result *= base
+
+        base *= base
+        remaining = remaining shr 1
+    }
+
+    return result
+}
 
 internal val Int.nextPowerOf2: Int
     inline get() {
