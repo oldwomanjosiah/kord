@@ -1,4 +1,3 @@
-
 package com.oldwomanjosiah.kord.internal
 
 import com.oldwomanjosiah.kord.KordConfig

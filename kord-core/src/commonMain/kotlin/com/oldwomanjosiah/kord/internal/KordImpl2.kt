@@ -1,20 +1,18 @@
-package com.oldwomanjosiah.kord
+package com.oldwomanjosiah.kord.internal
 
-import com.oldwomanjosiah.kord.internal.KordNode2
-import com.oldwomanjosiah.kord.internal.accumulateLe
-import com.oldwomanjosiah.kord.internal.countNewlines
-import com.oldwomanjosiah.kord.internal.findStartOfLine
-import com.oldwomanjosiah.kord.internal.isNewline
-import com.oldwomanjosiah.kord.internal.newlinePairCorrection
-import com.oldwomanjosiah.kord.internal.KordNode2.Companion.newlines
-import com.oldwomanjosiah.kord.internal.KordNode2.Companion.length
-import com.oldwomanjosiah.kord.internal.KordNode2.Companion.codepoints
+import com.oldwomanjosiah.kord.Kord2
+import com.oldwomanjosiah.kord.KordConfig
+import com.oldwomanjosiah.kord.MutableKord
+import com.oldwomanjosiah.kord.PersistentKord
+import com.oldwomanjosiah.kord.Position
+import com.oldwomanjosiah.kord.SourceMap
+import com.oldwomanjosiah.kord.TrackedKord
 
 internal class KordImpl2(
     override val configuration: KordConfig,
     val root: KordNode2?,
 ) : Kord2 {
-    fun editUntrack(block: MutableKord.() -> Unit): MutableKord {
+    fun editUntrack(block: MutableKord.() -> Unit): PersistentKord {
         TODO("Not yet implemented")
     }
 
