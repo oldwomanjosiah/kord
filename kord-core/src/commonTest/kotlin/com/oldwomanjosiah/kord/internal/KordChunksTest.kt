@@ -31,6 +31,22 @@ class KordChunksTest {
     }
 
     @Test
+    fun `a chunk is a char sequence of its contents`() {
+        // Clipped at the start, so it is not at the start of its buffer
+        val chunk = kordOfChunks(listOf("ab", "cdef")).chunks(3..5).single()
+
+        assertSoftly {
+            chunk.length shouldBe 3
+            chunk.toList() shouldBe listOf('d', 'e', 'f')
+            chunk.subSequence(1, 3).toString() shouldBe "ef"
+            chunk.toString() shouldBe "def"
+            chunk.contentEquals("def") shouldBe true
+            shouldThrow<IndexOutOfBoundsException> { chunk[-1] }
+            shouldThrow<IndexOutOfBoundsException> { chunk[3] }
+        }
+    }
+
+    @Test
     fun `chunks of an empty kord is empty`() {
         kordOf().chunks().toList().shouldBeEmpty()
     }

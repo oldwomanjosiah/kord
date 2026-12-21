@@ -3,6 +3,7 @@ package com.oldwomanjosiah.kord.internal
 import com.oldwomanjosiah.kord.Kord
 import com.oldwomanjosiah.kord.KordChunk
 import com.oldwomanjosiah.kord.KordConfig
+import com.oldwomanjosiah.kord.KordLine
 import com.oldwomanjosiah.kord.MutableKord
 import com.oldwomanjosiah.kord.Position
 
@@ -25,6 +26,9 @@ internal class MutableKordImpl(
     override fun toString(): String = currentRoot.toString()
     override fun indexToPosition(index: Int): Position = currentRoot.indexToPosition(index)
     override fun positionToIndex(position: Position): Int = currentRoot.positionToIndex(position)
+    override fun positionToIndexClamped(position: Position): Int = currentRoot.positionToIndexClamped(position)
+    override fun lineRange(line: Int): IntRange = currentRoot.lineRange(line)
+    override fun lines(lineRange: IntRange): Iterable<KordLine> = currentRoot.lines(lineRange)
 
     override fun edit(block: Nothing.() -> Unit): Nothing {
         throw IllegalArgumentException("Cannot multi-edit kord with in-progress edits")

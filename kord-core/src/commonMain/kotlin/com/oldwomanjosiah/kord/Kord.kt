@@ -36,15 +36,42 @@ interface Kord: CharSequence {
      */
     val codepoints: Int
 
+    /**
+     * Get the index of [position], which must be within the kord.
+     *
+     * The column may be directly after the last char of a line, but not inside or after its line ending.
+     *
+     * @see positionToIndexClamped for positions which are not known to be valid
+     */
     fun positionToIndex(position: Position): Int
+
+    /**
+     * Get the index of [position], or the closest valid one when it is out of bounds.
+     *
+     * A column past the end of its line is moved to the end of that line (before the line ending), as required by LSP.
+     * A line past the end of the kord is moved to the end of the kord, since some clients use that to refer to the whole
+     * document.
+     */
+    fun positionToIndexClamped(position: Position): Int
+
     fun indexToPosition(index: Int): Position
+
+    /**
+     * Get the char range of the 0-indexed [line], without its line ending. This is empty for a blank line.
+     */
+    fun lineRange(line: Int): IntRange
+
+    /**
+     * Iterate over the 0-indexed lines in [lineRange]. Each line is only looked up when the iterator reaches it.
+     */
+    fun lines(lineRange: IntRange): Iterable<KordLine>
 
     /**
      * Iterate over the currently stored chunks within [charRange]. These directly correspond to the internal structure,
      * but provide no guarantees about that structure other than that it is iterable here.
      *
      * ```
-     * val fullString = kord.chunks().joinToString("") { it.contents }
+     * val fullString = kord.chunks().joinToString("")
      * ```
      */
     fun chunks(charRange: IntRange = indices): Iterable<KordChunk>

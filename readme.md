@@ -1,0 +1,44 @@
+# Kord, a Rope Implementation for Kotlin
+
+Ropes are a data-structure which can be used for efficient editing of large blocks of text. This implementation is
+primarily based off of the [Implicit Treap][treap], a data-structure which combines a Binary Tree and a Heap to allow
+for converging to a balanced tree over the course of an edit session without explicit rebalancing. This allows for the
+maximal re-use of un-edited sections of the Rope, while still being safe for concurrent modification.
+
+`Kord`s are immutable: an edit returns a new one, and leaves the original as it was. Several edits can be made at once with
+`edit`, where each one applies to the result of the edit before it. Calling `track()` first also gives you a `SourceMap`,
+for finding where the original text ended up.
+
+```kotlin
+val original = kordOf(
+    """
+    fun greet() {
+        println("Hello")
+    }
+    """.trimIndent()
+)
+
+val (sourceMap, edited) = original.track().edit {
+    // Lines and columns are 0-indexed
+    insert(positionToIndex(Position(line = 0, column = 10)), "name: String")
+
+    val hello = positionToIndex(Position(line = 1, column = 13))
+    replace(hello..<hello + 5, "Hello, \$name!")
+
+    // Without an index, this inserts at the end
+    insert("\n\nfun main() = greet(\"Kord\")")
+}
+
+println(edited)
+// fun greet(name: String) {
+//     println("Hello, $name!")
+// }
+//
+// fun main() = greet("Kord")
+
+// Find where the closing brace of `greet` moved to
+val brace = original.positionToIndex(Position(line = 2, column = 0))
+println(edited[sourceMap.remapIndex(brace)]) // }
+```
+
+[treap]: https://en.wikipedia.org/wiki/Treap

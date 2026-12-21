@@ -1,7 +1,11 @@
 package com.oldwomanjosiah.kord
 
-/** One stored chunk of a [Kord], or the part of one that falls inside the requested range. */
-interface KordChunk {
+/**
+ * One stored chunk of a [Kord], or the part of one that falls inside the requested range.
+ *
+ * As a [CharSequence] this is the same text as [contents], indexed from the start of the chunk.
+ */
+interface KordChunk: CharSequence {
     /**
      * The chunk's text, read directly from the kord's storage without copying.
      *

@@ -24,6 +24,15 @@ import kotlin.text.iterator
 internal val lineBreak = Regex("\r\n|\r|\n")
 internal fun String.refNewlines(): Int = lineBreak.findAll(this).count()
 
+/** The `start..end` indices of every line, where `end` is the position directly before its line ending. */
+internal fun String.refLines(): List<IntRange> {
+    val breaks = lineBreak.findAll(this).map { it.range }.toList()
+    val starts = listOf(0) + breaks.map { it.last + 1 }
+    val ends = breaks.map { it.first } + length
+
+    return starts.zip(ends) { start, end -> start..end }
+}
+
 /** Independent oracle for codepoints: a high surrogate directly followed by a low one counts once. */
 internal fun String.refCodepoints(): Int = length - zipWithNext().count { (a, b) -> a.isHighSurrogate() && b.isLowSurrogate() }
 

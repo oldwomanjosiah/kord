@@ -3,6 +3,7 @@ package com.oldwomanjosiah.kord.internal
 import com.oldwomanjosiah.kord.Kord
 import com.oldwomanjosiah.kord.KordChunk
 import com.oldwomanjosiah.kord.KordConfig
+import com.oldwomanjosiah.kord.KordLine
 import com.oldwomanjosiah.kord.MutableKord
 import com.oldwomanjosiah.kord.PersistentKord
 import com.oldwomanjosiah.kord.Position
@@ -158,9 +159,55 @@ internal class KordImpl(
     }
 
     override fun positionToIndex(position: Position): Int {
-        fun outOfBounds(): Nothing =
-            throw IndexOutOfBoundsException("$position out of bounds for Kord with $lines lines")
+        if (position.line in 0..<lines) {
+            val start = startOfLine(position.line)
+            val end = endOfLine(position.line)
 
+            // Compared this way around so that a huge column can't overflow
+            if (position.column in 0..(end - start)) return start + position.column
+        }
+
+        throw IndexOutOfBoundsException("$position out of bounds for Kord with $lines lines")
+    }
+
+    override fun positionToIndexClamped(position: Position): Int {
+        if (position.line < 0) return 0
+        if (position.line >= lines) return length
+
+        val start = startOfLine(position.line)
+        val end = endOfLine(position.line)
+
+        return start + position.column.coerceIn(0, end - start)
+    }
+
+    override fun lineRange(line: Int): IntRange {
+        if (line !in 0..<lines)
+            throw IndexOutOfBoundsException("Line $line out of bounds for Kord with $lines lines")
+
+        return startOfLine(line)..<endOfLine(line)
+    }
+
+    override fun lines(lineRange: IntRange): Iterable<KordLine> {
+        if (!lineRange.isEmpty() && (lineRange.first < 0 || lineRange.last >= lines))
+            throw IndexOutOfBoundsException("Lines $lineRange out of bounds for Kord with $lines lines")
+
+        return Iterable { lineRange.asSequence().map { KordLineImpl(this, it) }.iterator() }
+    }
+
+    /** Get the index directly after the last char of [line], before its line ending. [line] must be in bounds. */
+    private fun endOfLine(line: Int): Int {
+        // Only the last line has no line ending
+        if (line == lines - 1) return length
+
+        val nextStart = startOfLine(line + 1)
+        val isPair = nextStart >= 2
+            && configuration.newlinePairCorrection(this[nextStart - 2], this[nextStart - 1]) == -1
+
+        return nextStart - if (isPair) 2 else 1
+    }
+
+    /** Get the index of the first char of [line], which must be in bounds. */
+    private fun startOfLine(line: Int): Int {
         /**
          * Get the absolute index of the first char of [line], which must start somewhere inside [node]
          * (or directly after it).
@@ -245,21 +292,9 @@ internal class KordImpl(
             }
         }
 
-        if (position.line !in 0..<lines || position.column < 0) outOfBounds()
-
-        val startOfLine = when (position.line) {
+        return when (line) {
             0 -> 0
-            else -> startOfLineInner(root!!, position.line, 0, 0, null, null)
+            else -> startOfLineInner(root!!, line, 0, 0, null, null)
         }
-
-        // Compared this way around so that a huge column can't overflow
-        if (position.column > length - startOfLine) outOfBounds()
-
-        val index = startOfLine + position.column
-
-        // A column past the end of its line lands in (or after) the line ending, which is a different position
-        if (position.column != 0 && indexToPosition(index) != position) outOfBounds()
-
-        return index
     }
 }
