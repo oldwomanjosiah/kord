@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html class="no-js" lang="en">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" charset="UTF-8">
+    <title>com.oldwomanjosiah.kord</title>
+    <link href="../../images/logo-icon.svg" rel="icon" type="image/svg">
+        <script>var pathToRoot = "../../";</script>
+    <script>document.documentElement.classList.replace("no-js", "js");</script>
+    <script>const storage = localStorage.getItem("dokka-dark-mode")
+      if (storage == null) {
+        const osDarkSchemePreferred = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+        if (osDarkSchemePreferred === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      } else {
+        const savedDarkMode = JSON.parse(storage)
+        if (savedDarkMode === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      }
+    </script>
+<script type="text/javascript" src="../../scripts/sourceset_dependencies.js" async="async"></script>
+<link href="../../styles/style.css" rel="Stylesheet">
+<link href="../../styles/main.css" rel="Stylesheet">
+<link href="../../styles/prism.css" rel="Stylesheet">
+<link href="../../styles/logo-styles.css" rel="Stylesheet">
+<link href="../../ui-kit/ui-kit.min.css" rel="Stylesheet">
+<script type="text/javascript" src="../../scripts/safe-local-storage_blocking.js"></script>
+<script type="text/javascript" src="../../scripts/navigation-loader.js" async="async"></script>
+<script type="text/javascript" src="../../scripts/platform-content-handler.js" async="async"></script>
+<script type="text/javascript" src="../../scripts/main.js" defer="defer"></script>
+<script type="text/javascript" src="../../scripts/prism.js" async="async"></script>
+<script type="text/javascript" src="../../ui-kit/ui-kit.min.js" defer="defer"></script>
+<link href="../../styles/multimodule.css" rel="Stylesheet">
+</head>
+<body>
+<div class="root">
+    <header class="navigation theme-dark" id="navigation-wrapper" role="banner">
+            <a class="library-name--link" href="../../index.html" tabindex="1">
+                    kord-core
+            </a>
+        <button class="navigation-controls--btn navigation-controls--btn_toc ui-kit_mobile-only" id="toc-toggle"
+                type="button">Toggle table of contents
+        </button>
+        <div class="navigation-controls--break ui-kit_mobile-only"></div>
+        <div class="library-version" id="library-version">
+<dokka-template-command data="{&quot;@class&quot;:&quot;org.jetbrains.dokka.base.templating.ReplaceVersionsCommand&quot;,&quot;location&quot;:&quot;kord-core/com.oldwomanjosiah.kord/index.html&quot;}">1.0</dokka-template-command>        </div>
+        <div class="navigation-controls">
+        <ul class="filter-section filter-section_loading" id="filter-section" aria-label="Target filter">
+                <button class="platform-tag platform-selector common-like" data-active="" aria-pressed="true"
+                        data-filter=":kord-core/commonMain">common</button>
+            <div class="dropdown filter-section--dropdown" data-role="dropdown" id="filter-section-dropdown">
+                <button class="button button_dropdown filter-section--dropdown-toggle" role="combobox"
+                        data-role="dropdown-toggle"
+                        aria-controls="platform-tags-listbox"
+                        aria-haspopup="listbox"
+                        aria-expanded="false"
+                        aria-label="Toggle source sets"
+                ></button>
+                <ul role="listbox" id="platform-tags-listbox" class="dropdown--list" data-role="dropdown-listbox" aria-label="Target filter">
+                    <div class="dropdown--header"><span>Target filter</span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close target filter">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                        <li role="option" class="dropdown--option platform-selector-option common-like" tabindex="0">
+                            <label class="checkbox">
+                                <input type="checkbox" class="checkbox--input" id=":kord-core/commonMain"
+                                       data-filter=":kord-core/commonMain"/>
+                                <span class="checkbox--icon"></span>
+                                common
+                            </label>
+                        </li>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </ul>
+            <button class="navigation-controls--btn navigation-controls--btn_theme" id="theme-toggle-button"
+                    type="button">Switch theme
+            </button>
+            <div class="navigation-controls--btn navigation-controls--btn_search" id="searchBar" role="button">Search in
+                API
+            </div>
+        </div>
+    </header>
+    <div id="container">
+        <nav id="leftColumn" class="sidebar" data-item-type="SECTION" data-item-config='{"defaultSize": 280, "minSize": 200, "maxSize": 400}'>
+            <a class="toc--skip-link" href="#main">Skip to content</a>
+            <div class="dropdown theme-dark_mobile" data-role="dropdown" id="toc-dropdown">
+                <ul role="listbox" id="toc-listbox" class="dropdown--list dropdown--list_toc-list"
+                    data-role="dropdown-listbox" aria-label="Table of contents">
+                    <div class="dropdown--header">
+                            <span>
+                                    kord-core
+                            </span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close table of contents">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                    <div class="sidebar--inner" id="sideMenu"></div>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </nav>
+        <div id="resizer" class="resizer" data-item-type="BAR"></div>
+        <div id="main" data-item-type="SECTION" role="main">
+<div class="main-content" data-page-type="package" id="content" pageIds="kord-core::com.oldwomanjosiah.kord////PointingToDeclaration//-1832621137">
+  <div class="breadcrumbs"><a href="../../index.html">kord-core</a><span class="delimiter">/</span><span class="current">com.oldwomanjosiah.kord</span></div>
+  <div class="cover ">
+    <h1 class="cover"><span><span>Package-level</span></span> <span><span>declarations</span></span></h1>
+    <div class="platform-hinted UnderCoverText" data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kord-core/commonMain"><p class="paragraph">Immutable Rope/Cord Implementation for Kotlin.</p><p class="paragraph">Ropes are a data-structure which can be used for efficient editing of large blocks of text. This implementation is primarily based off of the <a href="https://en.wikipedia.org/wiki/Treap">Implicit Treap</a>, a data-structure which combines a Binary Tree and a Heap to allow for converging to a balanced tree over the course of an edit session without explicit rebalancing. This allows for the maximal re-use of un-edited sections of the Rope, while still being safe for concurrent modification.</p><p class="paragraph"><code class="lang-kotlin">Kord</code>s are immutable: an edit returns a new one, and leaves the original as it was. Several edits can be made at once with <code class="lang-kotlin">edit</code>, where each one applies to the result of the edit before it. Calling <code class="lang-kotlin">track()</code> first also gives you a <code class="lang-kotlin">SourceMap</code>, for finding where the original text ended up.</p><div class="sample-container"><pre><code class="block lang-kotlin" theme="idea">val original = kordOf(<br>    &quot;&quot;&quot;<br>    fun greet() {<br>        println(&quot;Hello&quot;)<br>    }<br>    &quot;&quot;&quot;.trimIndent()<br>)<br><br>val (sourceMap, edited) = original.track().edit {<br>    // Lines and columns are 0-indexed<br>    insert(positionToIndex(Position(line = 0, column = 10)), &quot;name: String&quot;)<br><br>    val hello = positionToIndex(Position(line = 1, column = 13))<br>    replace(hello..&lt;hello + 5, &quot;Hello, \$name!&quot;)<br><br>    // Without an index, this inserts at the end<br>    insert(&quot;\n\nfun main() = greet(\&quot;Kord\&quot;)&quot;)<br>}<br><br>println(edited)<br>// fun greet(name: String) {<br>//     println(&quot;Hello, $name!&quot;)<br>// }<br>//<br>// fun main() = greet(&quot;Kord&quot;)<br><br>// Find where the closing brace of `greet` moved to<br>val brace = original.positionToIndex(Position(line = 2, column = 0))<br>println(edited[sourceMap.remapIndex(brace)]) // }</code></pre><span class="copy-tooltip"><div class="copy-popup-wrapper popup-to-left"><span class="copy-popup-icon"></span><span>Content copied to clipboard</span></div><span class="copy-icon"></span></span></div></div></div>
+  </div>
+  <div class="tabbedcontent">
+    <div class="tabs-section" tabs-section="tabs-section"><button class="section-tab" data-active="" data-togglable="TYPE">Types</button><button class="section-tab" data-togglable="FUNCTION,EXTENSION_FUNCTION">Functions</button></div>
+    <div class="tabs-section-body">
+      <div data-togglable="TYPE">
+        <h2 class="tableheader">Types</h2>
+        <div class="table"><a data-name="-838017374%2FClasslikes%2F-1832621137" anchor-label="EditableKord" id="-838017374%2FClasslikes%2F-1832621137" data-filterable-set=":kord-core/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":kord-core/commonMain" data-filterable-set=":kord-core/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-editable-kord/index.html"><span>Editable</span><wbr></wbr><span><span>Kord</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-838017374%2FClasslikes%2F-1832621137"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kord-core/commonMain"><div class="symbol monospace"><span class="token keyword">interface </span><a href="-editable-kord/index.html">EditableKord</a><span class="token operator">&lt;</span><a href="-editable-kord/index.html">T</a><span class="token punctuation">, </span><a href="-editable-kord/index.html">M</a><span class="token operator"> : </span><a href="-editable-kord/index.html">EditableKord</a><span class="token operator">&lt;</span><a href="-editable-kord/index.html">M</a><span class="token punctuation">, </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-nothing/index.html">Nothing</a><span class="token operator">&gt;</span><span class="token operator">&gt;</span></div><div class="brief "><p class="paragraph">Kord modification.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1814236582%2FClasslikes%2F-1832621137" anchor-label="Kord" id="1814236582%2FClasslikes%2F-1832621137" data-filterable-set=":kord-core/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":kord-core/commonMain" data-filterable-set=":kord-core/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-kord/index.html"><span><span>Kord</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1814236582%2FClasslikes%2F-1832621137"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kord-core/commonMain"><div class="symbol monospace"><span class="token keyword">interface </span><a href="-kord/index.html">Kord</a> : <a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-char-sequence/index.html">CharSequence</a></div><div class="brief "><p class="paragraph">Persistent Rope</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="353111599%2FClasslikes%2F-1832621137" anchor-label="KordChunk" id="353111599%2FClasslikes%2F-1832621137" data-filterable-set=":kord-core/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":kord-core/commonMain" data-filterable-set=":kord-core/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-kord-chunk/index.html"><span>Kord</span><wbr></wbr><span><span>Chunk</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="353111599%2FClasslikes%2F-1832621137"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kord-core/commonMain"><div class="symbol monospace"><span class="token keyword">interface </span><a href="-kord-chunk/index.html">KordChunk</a> : <a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-char-sequence/index.html">CharSequence</a></div><div class="brief "><p class="paragraph">One stored chunk of a <a href="-kord/index.html">Kord</a>, or the part of one that falls inside the requested range.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1540302020%2FClasslikes%2F-1832621137" anchor-label="KordConfig" id="1540302020%2FClasslikes%2F-1832621137" data-filterable-set=":kord-core/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":kord-core/commonMain" data-filterable-set=":kord-core/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-kord-config/index.html"><span>Kord</span><wbr></wbr><span><span>Config</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1540302020%2FClasslikes%2F-1832621137"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kord-core/commonMain"><div class="symbol monospace"><span class="token keyword">data </span><span class="token keyword">class </span><a href="-kord-config/index.html">KordConfig</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter "><span class="token keyword">val </span>maxChunkSize<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>initialChunkSize<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a><span class="token punctuation">, </span></span><span class="parameter "><span class="token keyword">val </span>lineEndings<span class="token operator">: </span><a href="-kord-config/-lines/index.html">KordConfig.Lines</a><span class="token operator"> = </span>Lines.LSP</span></span><span class="token punctuation">)</span></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="241640850%2FClasslikes%2F-1832621137" anchor-label="KordLine" id="241640850%2FClasslikes%2F-1832621137" data-filterable-set=":kord-core/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":kord-core/commonMain" data-filterable-set=":kord-core/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-kord-line/index.html"><span>Kord</span><wbr></wbr><span><span>Line</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="241640850%2FClasslikes%2F-1832621137"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kord-core/commonMain"><div class="symbol monospace"><span class="token keyword">interface </span><a href="-kord-line/index.html">KordLine</a> : <a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-char-sequence/index.html">CharSequence</a></div><div class="brief "><p class="paragraph">One line of a <a href="-kord/index.html">Kord</a>, without its line ending.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1221540650%2FClasslikes%2F-1832621137" anchor-label="MutableKord" id="1221540650%2FClasslikes%2F-1832621137" data-filterable-set=":kord-core/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":kord-core/commonMain" data-filterable-set=":kord-core/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-mutable-kord/index.html"><span>Mutable</span><wbr></wbr><span><span>Kord</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1221540650%2FClasslikes%2F-1832621137"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kord-core/commonMain"><div class="symbol monospace"><span class="token keyword">interface </span><a href="-mutable-kord/index.html">MutableKord</a> : <a href="-kord/index.html">Kord</a>, <a href="-editable-kord/index.html">EditableKord</a><span class="token operator">&lt;</span><a href="-mutable-kord/index.html">MutableKord</a><span class="token punctuation">, </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-nothing/index.html">Nothing</a><span class="token operator">&gt; </span></div><div class="brief "><p class="paragraph">Receiver for multi-edit receiver from <a href="-editable-kord/edit.html">EditableKord.edit</a></p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-248444785%2FClasslikes%2F-1832621137" anchor-label="PersistentKord" id="-248444785%2FClasslikes%2F-1832621137" data-filterable-set=":kord-core/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":kord-core/commonMain" data-filterable-set=":kord-core/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-persistent-kord/index.html"><span>Persistent</span><wbr></wbr><span><span>Kord</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-248444785%2FClasslikes%2F-1832621137"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kord-core/commonMain"><div class="symbol monospace"><span class="token keyword">interface </span><a href="-persistent-kord/index.html">PersistentKord</a> : <a href="-kord/index.html">Kord</a>, <a href="-editable-kord/index.html">EditableKord</a><span class="token operator">&lt;</span><a href="-persistent-kord/index.html">PersistentKord</a><span class="token punctuation">, </span><a href="-mutable-kord/index.html">MutableKord</a><span class="token operator">&gt; </span></div><div class="brief "><p class="paragraph">Main Kord Implementation.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1515627763%2FClasslikes%2F-1832621137" anchor-label="Position" id="1515627763%2FClasslikes%2F-1832621137" data-filterable-set=":kord-core/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":kord-core/commonMain" data-filterable-set=":kord-core/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-position/index.html"><span><span>Position</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1515627763%2FClasslikes%2F-1832621137"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kord-core/commonMain"><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.jvm/-jvm-inline/index.html"><span class="token annotation builtin">JvmInline</span></a></div></div><span class="token keyword">value </span><span class="token keyword">class </span><a href="-position/index.html">Position</a></div><div class="brief "><p class="paragraph">0-indexed file position, packed for efficiency.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-730642523%2FClasslikes%2F-1832621137" anchor-label="SourceMap" id="-730642523%2FClasslikes%2F-1832621137" data-filterable-set=":kord-core/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":kord-core/commonMain" data-filterable-set=":kord-core/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-source-map/index.html"><span>Source</span><wbr></wbr><span><span>Map</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-730642523%2FClasslikes%2F-1832621137"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kord-core/commonMain"><div class="symbol monospace"><span class="token keyword">interface </span><a href="-source-map/index.html">SourceMap</a></div><div class="brief "><p class="paragraph">Source location remapping resulting from a single edit on a <a href="-tracked-kord/index.html">TrackedKord</a>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-352613978%2FClasslikes%2F-1832621137" anchor-label="TrackedKord" id="-352613978%2FClasslikes%2F-1832621137" data-filterable-set=":kord-core/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":kord-core/commonMain" data-filterable-set=":kord-core/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-tracked-kord/index.html"><span>Tracked</span><wbr></wbr><span><span>Kord</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-352613978%2FClasslikes%2F-1832621137"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kord-core/commonMain"><div class="symbol monospace"><span class="token keyword">interface </span><a href="-tracked-kord/index.html">TrackedKord</a> : <a href="-kord/index.html">Kord</a>, <a href="-editable-kord/index.html">EditableKord</a><span class="token operator">&lt;</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-pair/index.html">Pair</a><span class="token operator">&lt;</span><a href="-source-map/index.html">SourceMap</a><span class="token punctuation">, </span><a href="-tracked-kord/index.html">TrackedKord</a><span class="token operator">&gt;</span><span class="token punctuation">, </span><a href="-mutable-kord/index.html">MutableKord</a><span class="token operator">&gt; </span></div><div class="brief "><p class="paragraph">Kord which tracks source position mappings through edits.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div data-togglable="FUNCTION">
+        <h2 class="tableheader">Functions</h2>
+        <div class="table"><a data-name="-708511704%2FFunctions%2F-1832621137" anchor-label="kordOf" id="-708511704%2FFunctions%2F-1832621137" data-filterable-set=":kord-core/commonMain"></a>
+          <div class="table-row table-row_content" data-filterable-current=":kord-core/commonMain" data-filterable-set=":kord-core/commonMain">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="kord-of.html"><span>kord</span><wbr></wbr><span><span>Of</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-708511704%2FFunctions%2F-1832621137"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":kord-core/commonMain"><div class="symbol monospace"><span class="token keyword">fun </span><a href="kord-of.html"><span class="token function">kordOf</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter "><span class="token keyword">vararg </span>of<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token punctuation">, </span></span><span class="parameter ">config<span class="token operator">: </span><a href="-kord-config/index.html">KordConfig</a><span class="token operator"> = </span>KordConfig.Default</span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-persistent-kord/index.html">PersistentKord</a></div><div class="symbol monospace"><span class="token keyword">fun </span><a href="kord-of.html"><span class="token function">kordOf</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter "><span class="token keyword">vararg </span>of<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token punctuation">, </span></span><span class="parameter ">config<span class="token operator">: </span><a href="-kord-config/index.html">KordConfig</a><span class="token operator"> = </span>KordConfig.Default<span class="token punctuation">, </span></span><span class="parameter ">randomProvider<span class="token operator">: </span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator"> -&gt; </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="-persistent-kord/index.html">PersistentKord</a></div><div class="brief "><p class="paragraph">Create a new <code class="lang-kotlin">Kord</code> with the concatenated values provided. Components in <code class="lang-kotlin">of</code> do not correspond directly to <a href="-kord/chunks.html">Kord.chunks</a>. Use <a href="-persistent-kord/track.html">PersistentKord.track</a> to get a <a href="-tracked-kord/index.html">TrackedKord</a>.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    <div class="footer">
+        <div class="footer--container">
+            <a href="#content" id="go-to-top-link" class="footer--button footer--button_go-to-top"></a>
+            <div class="footer--content">
+                <div>
+                    <span>Generated by </span>
+                    <a class="footer--link footer--link_external" href="https://github.com/Kotlin/dokka">
+                        Dokka
+                    </a>
+                    <div>© 2026 Copyright</div>
+                </div>
+            </div>
+        </div>
+    </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

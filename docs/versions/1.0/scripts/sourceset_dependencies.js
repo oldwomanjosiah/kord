@@ -1,0 +1,1 @@
+sourceset_dependencies='{":kord-core/commonMain":[],":kord-core/jvmMain":[":kord-core/commonMain"],":kord-core/linuxMain":[":kord-core/nativeMain"],":kord-core/linuxX64Main":[":kord-core/linuxMain"],":kord-core/nativeMain":[":kord-core/commonMain"]}'
