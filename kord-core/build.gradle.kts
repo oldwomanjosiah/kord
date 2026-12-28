@@ -55,8 +55,15 @@ kotlin {
     linuxX64()
 
     @OptIn(ExperimentalWasmDsl::class)
-    wasmJs()
-    js()
+    wasmJs {
+        browser()
+        nodejs()
+    }
+
+    js {
+        browser()
+        nodejs()
+    }
 
     macosArm64()
     iosArm64()
