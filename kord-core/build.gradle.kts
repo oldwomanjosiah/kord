@@ -54,20 +54,10 @@ kotlin {
     jvm()
     linuxX64()
 
-    @OptIn(ExperimentalWasmDsl::class)
-    wasmJs {
-        browser()
-        nodejs()
-    }
-
-    js {
-        browser()
-        nodejs()
-    }
-
-    macosArm64()
-    iosArm64()
-    iosSimulatorArm64()
+    // TODO:
+    // - More native target support
+    //   There is nominally no reason we couldn't,
+    //   we just need to add testing
 
     explicitApi()
     jvmToolchain {
