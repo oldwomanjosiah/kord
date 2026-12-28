@@ -4,7 +4,10 @@ package com.oldwomanjosiah.kord
  * Represents the result of a single edit operation on a [Kord].
  */
 public interface SourceMap {
+    /** Kord that was edited to produce this `SourceMap` */
     public val sourceKord: Kord
+
+    /** Kord that was created by the edit that produced this `SourceMap` */
     public val resultKord: Kord
 
     /**
