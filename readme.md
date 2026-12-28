@@ -43,4 +43,13 @@ val brace = original.positionToIndex(Position(line = 2, column = 0))
 println(edited[sourceMap.remapIndex(brace)]) // }
 ```
 
+### AI Policy
+
+The strong majority of this project was hand-written, using LLMs for code review only. This policy was relaxed for
+specifically the Unit Tests, the chunk/line iterators, and the content equality checks. I do not personally have
+anything against AI usage, but I had
+not implemented a treap or any other form of rope DS before, so I felt it prudent to get my hands dirty with this one.
+
+You can read more on my personal policies [here](https://garden.oldwomanjosiah.com/AI+Constitution).
+
 [treap]: https://en.wikipedia.org/wiki/Treap

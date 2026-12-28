@@ -8,23 +8,23 @@ import kotlin.jvm.JvmInline
  * Columns are counted in UTF-16 code units (Kotlin `Char`), not code points.
  */
 @JvmInline
-value class Position @PublishedApi internal constructor(
+public value class Position @PublishedApi internal constructor(
     @PublishedApi
     internal val packed: Long,
 ) {
-    companion object {
+    public companion object {
         @Suppress("NOTHING_TO_INLINE")
-        inline infix fun Int.atColumn(column: Int) = Position(
+        public inline infix fun Int.atColumn(column: Int): Position = Position(
             this.toLong() shl 32 or (column.toLong() and 0xFFFFFFFFL)
         )
 
-        val Zero = Position(0L)
+        public val Zero: Position = Position(0L)
     }
 
-    val line: Int inline get() = (packed shr 32).toInt()
-    val column: Int inline get() = packed.toInt()
+    public val line: Int inline get() = (packed shr 32).toInt()
+    public val column: Int inline get() = packed.toInt()
 
-    constructor(line: Int, column: Int): this((line.toLong() shl 32) or (column.toLong() and 0xFFFFFFFFL))
+    public constructor(line: Int, column: Int): this((line.toLong() shl 32) or (column.toLong() and 0xFFFFFFFFL))
 
     override fun toString(): String = "Position(line=$line, column=$column)"
 }

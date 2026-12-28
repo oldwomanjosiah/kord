@@ -5,15 +5,15 @@ package com.oldwomanjosiah.kord
  *
  * As a [CharSequence] this is the same text as [contents], indexed from the start of the chunk.
  */
-interface KordChunk: CharSequence {
+public interface KordChunk: CharSequence {
     /**
      * The chunk's text, read directly from the kord's storage without copying.
      *
      * This is not a `String`, so `contents == "text"` is always false. Compare with
      * [contentEquals], or call [toString] to get a copy.
      */
-    val contents: CharSequence
+    public val contents: CharSequence
 
     /** Where [contents] sits in the kord, as absolute char indices. */
-    val contentsRange: IntRange
+    public val contentsRange: IntRange
 }

@@ -3,7 +3,7 @@ package com.oldwomanjosiah.kord.internal
 import com.oldwomanjosiah.kord.KordConfig
 import com.oldwomanjosiah.kord.internal.NodeBuffer.View
 
-fun KordConfig.countNewlines(
+internal fun KordConfig.countNewlines(
     appendingToChar: Char?,
     content: CharSequence,
     startIndex: Int = 0,
@@ -34,18 +34,18 @@ fun KordConfig.countNewlines(
     }
 }
 
-fun KordConfig.isNewline(char: Char) = when (lineEndings) {
+internal fun KordConfig.isNewline(char: Char) = when (lineEndings) {
     KordConfig.Lines.LSP -> char == '\n' ||  char == '\r'
 }
 
-fun KordConfig.newlinePairCorrection(left: Char?, right: Char?) = when (lineEndings) {
+internal fun KordConfig.newlinePairCorrection(left: Char?, right: Char?) = when (lineEndings) {
     KordConfig.Lines.LSP -> if (left == '\r' && right == '\n') -1 else 0
 }
 
-fun KordConfig.codepintPairCorrection(left: Char?, right: Char?) =
+internal fun KordConfig.codepintPairCorrection(left: Char?, right: Char?) =
     if (left?.isHighSurrogate() == true && right?.isLowSurrogate() == true) -1 else 0
 
-fun KordConfig.accumulateLe(
+internal fun KordConfig.accumulateLe(
     left: Pair<Int, Char?>,
     right: Pair<Int, Char?>,
 ): Int = when (lineEndings) {
@@ -57,7 +57,7 @@ fun KordConfig.accumulateLe(
     }
 }
 
-fun KordConfig.accumulateLe(
+internal fun KordConfig.accumulateLe(
     left: Pair<Int, Char?>,
     middle: Pair<Int, Pair<Char, Char>>,
     right: Pair<Int, Char?>,
@@ -76,7 +76,7 @@ fun KordConfig.accumulateLe(
     }
 }
 
-fun KordConfig.findStartOfLine(
+internal fun KordConfig.findStartOfLine(
     inChars: CharSequence,
     line: Int
 ): Int {
@@ -105,7 +105,7 @@ fun KordConfig.findStartOfLine(
     return -1
 }
 
-fun KordConfig.accumulateCodepoint(
+internal fun KordConfig.accumulateCodepoint(
     left: Pair<Int, Char?>,
     right: Pair<Int, Char?>,
 ): Int = when (lineEndings) {
@@ -117,7 +117,7 @@ fun KordConfig.accumulateCodepoint(
     }
 }
 
-fun KordConfig.accumulateCodepoint(
+internal fun KordConfig.accumulateCodepoint(
     left: Pair<Int, Char?>,
     middle: Pair<Int, Pair<Char, Char>>,
     right: Pair<Int, Char?>,
@@ -137,7 +137,7 @@ fun KordConfig.accumulateCodepoint(
 }
 
 @Suppress("UnusedReceiverParameter") // we may want to configure this in the future
-fun KordConfig.countCodepoints(
+internal fun KordConfig.countCodepoints(
     appendingToChar: Char?,
     content: CharSequence,
     startIndex: Int = 0,

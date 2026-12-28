@@ -12,7 +12,7 @@ import kotlin.random.Random
  * This overload uses a standard [Random] instance, seeded with the global instance of itself. This is not
  * secure against DOS attacks, so it should not be used with untrusted input.
  */
-fun kordOf(
+public fun kordOf(
     vararg of: String,
     config: KordConfig = KordConfig.Default,
 ): PersistentKord {
@@ -34,7 +34,7 @@ fun kordOf(
  *
  * @param randomProvider new random integer per-call. The kord keeps hold of this and uses it for later edits.
  */
-fun kordOf(
+public fun kordOf(
     vararg of: String,
     config: KordConfig = KordConfig.Default,
     randomProvider: () -> Int,

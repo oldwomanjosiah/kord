@@ -3,6 +3,6 @@ package com.oldwomanjosiah.kord
 /**
  * Main Kord Implementation.
  */
-interface PersistentKord: Kord, EditableKord<PersistentKord, MutableKord> {
-    fun track(): TrackedKord
+public interface PersistentKord: Kord, EditableKord<PersistentKord, MutableKord> {
+    public fun track(): TrackedKord
 }

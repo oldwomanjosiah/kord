@@ -29,12 +29,6 @@ dokka {
             remoteLineSuffix.set("#L")
         }
 
-        // Implementation details live in *.internal packages; keep them out of the published docs.
-        perPackageOption {
-            matchingRegex.set(""".*\.internal(\..*)?""")
-            suppress.set(true)
-        }
-
         includes.from(layout.projectDirectory.file("module.md"))
     }
 }
@@ -44,14 +38,19 @@ kotlin {
 
     jvm()
     linuxX64()
-    linuxArm64()
-    mingwX64()
+
     @OptIn(ExperimentalWasmDsl::class)
     wasmJs()
     js()
+
     macosArm64()
     iosArm64()
     iosSimulatorArm64()
+
+    explicitApi()
+    jvmToolchain {
+        languageVersion = JavaLanguageVersion.of(11)
+    }
 
     sourceSets {
         commonMain.dependencies {

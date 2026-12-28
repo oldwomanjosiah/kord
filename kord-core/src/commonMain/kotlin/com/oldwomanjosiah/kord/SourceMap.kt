@@ -3,9 +3,9 @@ package com.oldwomanjosiah.kord
 /**
  * Represents the result of a single edit operation on a [Kord].
  */
-interface SourceMap {
-    val sourceKord: Kord
-    val resultKord: Kord
+public interface SourceMap {
+    public val sourceKord: Kord
+    public val resultKord: Kord
 
     /**
      * Get the index in [resultKord] that the char at [sourceIndex] ended up at.
@@ -13,7 +13,7 @@ interface SourceMap {
      * If the char was removed, this is the same offset into the text that replaced it, or the position directly after
      * that text when it is too short (or there is none).
      */
-    fun remapIndex(sourceIndex: Int): Int
+    public fun remapIndex(sourceIndex: Int): Int
 
     /**
      * Get the range in [resultKord] that [sourceRange] ended up as.
@@ -22,5 +22,5 @@ interface SourceMap {
      *
      * If nothing is left of the range, the result is an empty range which starts at the position where it used to be.
      */
-    fun remapRange(sourceRange: IntRange): IntRange
+    public fun remapRange(sourceRange: IntRange): IntRange
 }

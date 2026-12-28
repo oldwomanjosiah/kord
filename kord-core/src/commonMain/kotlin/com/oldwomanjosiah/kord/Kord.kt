@@ -17,10 +17,10 @@ package com.oldwomanjosiah.kord
  *
  * @see kordOf constructor
  */
-interface Kord: CharSequence {
-    val configuration: KordConfig
+public interface Kord: CharSequence {
+    public val configuration: KordConfig
 
-    fun isEmpty(): Boolean
+    public fun isEmpty(): Boolean
 
     /**
      * Represents the total number of lines in this kord.
@@ -28,13 +28,13 @@ interface Kord: CharSequence {
      * This is not necessarily the same as the number of line-ending characters, as `\r\n` is a single line ending,
      * and the last line may not have a line ending at all. The counting is determined by the [KordConfig.lineEndings] setting.
      */
-    val lines: Int
+    public val lines: Int
 
     /**
      * Number of visible characters in this kord. This is not necessarily the same as [length], as some characters may be
      * surrogate pairs (like emoji).
      */
-    val codepoints: Int
+    public val codepoints: Int
 
     /**
      * Get the index of [position], which must be within the kord.
@@ -43,7 +43,7 @@ interface Kord: CharSequence {
      *
      * @see positionToIndexClamped for positions which are not known to be valid
      */
-    fun positionToIndex(position: Position): Int
+    public fun positionToIndex(position: Position): Int
 
     /**
      * Get the index of [position], or the closest valid one when it is out of bounds.
@@ -52,19 +52,19 @@ interface Kord: CharSequence {
      * A line past the end of the kord is moved to the end of the kord, since some clients use that to refer to the whole
      * document.
      */
-    fun positionToIndexClamped(position: Position): Int
+    public fun positionToIndexClamped(position: Position): Int
 
-    fun indexToPosition(index: Int): Position
+    public fun indexToPosition(index: Int): Position
 
     /**
      * Get the char range of the 0-indexed [line], without its line ending. This is empty for a blank line.
      */
-    fun lineRange(line: Int): IntRange
+    public fun lineRange(line: Int): IntRange
 
     /**
      * Iterate over the 0-indexed lines in [lineRange]. Each line is only looked up when the iterator reaches it.
      */
-    fun lines(lineRange: IntRange): Iterable<KordLine>
+    public fun lines(lineRange: IntRange): Iterable<KordLine>
 
     /**
      * Iterate over the currently stored chunks within [charRange]. These directly correspond to the internal structure,
@@ -74,6 +74,6 @@ interface Kord: CharSequence {
      * val fullString = kord.chunks().joinToString("")
      * ```
      */
-    fun chunks(charRange: IntRange = indices): Iterable<KordChunk>
+    public fun chunks(charRange: IntRange = indices): Iterable<KordChunk>
 }
 

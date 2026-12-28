@@ -1,6 +1,6 @@
 package com.oldwomanjosiah.kord
 
-data class KordConfig(
+public data class KordConfig(
     val maxChunkSize: Int,
     val initialChunkSize: Int,
     val lineEndings: Lines = Lines.LSP,
@@ -12,7 +12,7 @@ data class KordConfig(
         require(initialChunkSize.countOneBits() == 1) { "initialChunkSize must be a power of 2" }
     }
 
-    enum class Lines {
+    public enum class Lines {
         /**
          * Line counting follow the LSP specification, where line ending are one of `\n`, `\r\n`, or `\r`. This is the default behavior.
          */
@@ -24,8 +24,8 @@ data class KordConfig(
         rightLength: Int,
     ) = minOf(leftLength, rightLength) * 4 <= maxChunkSize && leftLength + rightLength <= maxChunkSize * 3 / 4
 
-    companion object {
-        val Default = KordConfig(
+    public companion object {
+        public val Default: KordConfig = KordConfig(
             maxChunkSize = 1024,
             initialChunkSize = 32,
         )
