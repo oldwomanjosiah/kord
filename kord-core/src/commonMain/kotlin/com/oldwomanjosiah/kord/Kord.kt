@@ -1,10 +1,30 @@
 package com.oldwomanjosiah.kord
 
 /**
- * Core Rope data-structure implementation.
+ * Persistent Rope
  *
  * This only covers reading. See [EditableKord] for the edits supported by [PersistentKord], [TrackedKord] and
  * [MutableKord].
+ *
+ * ### Accessing Contents
+ *
+ * When accessing the contents of a `Kord`, it is important to think about your access patterns. Internally, a Kord is
+ * a tree structure, so indexing takes on average `O(log(n))`. This means that a naive loop iterating over the contents
+ * character by character
+ *
+ * ```kolin
+ * val contents = kordOf("Some Kord Contents")
+ *
+ * for (i in contents.indices)
+ *     doSomething(contents[i])
+ * ```
+ *
+ * would be `O(n * log(n))`.
+ *
+ * Facilities are provided to amortize these costs out, such as [chunks], which iterates over the internal structure
+ * for a cumulative time complexity of `O(n)` on `contents.chunks().forEach { doSomethingWithChunk(it) }`.
+ *
+ * [lines] provides similar properties when you always need a full line at a time.
  *
  * ### Equality & Hashing
  *

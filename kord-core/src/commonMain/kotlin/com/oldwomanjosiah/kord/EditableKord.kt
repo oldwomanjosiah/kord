@@ -1,5 +1,15 @@
 package com.oldwomanjosiah.kord
 
+/**
+ * Kord modification.
+ *
+ * @param T returned type for edit operations
+ * @param M receiver for [edit]
+ *
+ * @see PersistentKord
+ * @see TrackedKord
+ * @see MutableKord multi-edit receiver for [PersistentKord] & [TrackedKord]'s [edit] implementation.
+ */
 public interface EditableKord<T, M: EditableKord<M, Nothing>> {
     /** Insert `contents` at `at`. */
     public fun insert(at: Int, contents: String): T = edit { insert(at, contents) }

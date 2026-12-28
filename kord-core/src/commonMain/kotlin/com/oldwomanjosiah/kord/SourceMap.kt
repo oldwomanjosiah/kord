@@ -1,7 +1,10 @@
 package com.oldwomanjosiah.kord
 
 /**
- * Represents the result of a single edit operation on a [Kord].
+ * Source location remapping resulting from a single edit on a [TrackedKord].
+ *
+ * @see PersistentKord.track
+ * @see TrackedKord.edit
  */
 public interface SourceMap {
     /** Kord that was edited to produce this `SourceMap` */
