@@ -1,0 +1,192 @@
+name: Release
+
+# Releases the `library.version` in gradle.properties from the tip of main. Bump that and push before running this again.
+#
+# If a job fails, use "Re-run failed jobs" rather than starting a new run: package versions can't be published twice.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    name: Check version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$GITHUB_REF" != refs/heads/main ]; then
+            echo "::error::Releases can only be made from main"
+            exit 1
+          fi
+
+          version=$(sed -n 's/^library\.version=//p' gradle.properties)
+          if ! [[ "$version" =~ ^[0-9]+(\.[0-9]+)+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::'$version' is not a valid library.version"
+            exit 1
+          fi
+
+          tag=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v$version" \
+            --jq ".[] | select(.ref == \"refs/tags/v$version\") | .ref")
+          if [ -n "$tag" ]; then
+            echo "::error::v$version has already been released, bump library.version in gradle.properties"
+            exit 1
+          fi
+
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  test:
+    name: Test (JVM + linuxX64)
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - uses: actions/cache@v6
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: konan-${{ runner.os }}-
+
+      - run: ./gradlew check --continue
+
+  render-docs:
+    name: Render docs
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - run: ./gradlew :kord-core:dokkaGenerate -PreleaseDocs
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-docs
+          path: kord-core/build/dokka/html
+          if-no-files-found: error
+
+  publish:
+    name: Publish to GitHub Packages
+    needs: [test, render-docs]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - uses: actions/cache@v6
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: konan-${{ runner.os }}-
+
+      # The Apple targets can be cross-compiled from Linux, since they only produce klibs.
+      - run: ./gradlew :kord-core:publishAllPublicationsToGithubPackagesRepository
+        env:
+          USERNAME: ${{ github.actor }}
+          TOKEN: ${{ github.token }}
+
+  commit-docs:
+    name: Commit docs to main
+    needs: [version, publish]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      # The tip of main, which may have moved on from the commit being released
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - run: rm -rf "docs/versions/$VERSION"
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-docs
+          path: docs/versions/${{ needs.version.outputs.version }}
+
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          # Forced so that .gitignore can't drop any of the generated pages
+          git add --force "docs/versions/$VERSION"
+          if git diff --cached --quiet; then
+            echo "Docs for $VERSION are already committed"
+            exit 0
+          fi
+
+          git commit -m "Add docs for v$VERSION"
+          git push || { git pull --rebase && git push; }
+
+  # Pushes made with the workflow token don't trigger other workflows, so the docs have to be deployed from here.
+  deploy-docs:
+    name: Deploy docs
+    needs: commit-docs
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/docs.yml
+    with:
+      ref: main
+
+  release:
+    name: Create GitHub release
+    needs: [version, deploy-docs]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - run: |
+          cat > notes.md <<EOF
+          - **Package:** [\`com.oldwomanjosiah.kord:kord-core:$VERSION\`](https://github.com/$GITHUB_REPOSITORY/packages)
+          - **Documentation:** [kord-core $VERSION](https://oldwomanjosiah.github.io/kord/older/$VERSION/index.html)
+          EOF
+
+          # Tags the commit that was published, not the docs commit made after it
+          gh release create "v$VERSION" \
+            --target "$GITHUB_SHA" \
+            --title "v$VERSION" \
+            --notes-file notes.md \
+            --generate-notes

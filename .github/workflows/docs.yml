@@ -4,6 +4,12 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit or branch to build the docs from
+        type: string
+        required: true
 
 # Only one Pages deployment at a time; let an in-progress one finish.
 concurrency:
@@ -19,6 +25,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          # Empty outside of workflow_call, which uses the commit that triggered the run
+          ref: ${{ inputs.ref }}
 
       - uses: actions/setup-java@v6
         with:

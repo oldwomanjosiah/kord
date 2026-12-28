@@ -10,3 +10,6 @@
 # Binary files should be left untouched
 *.jar           binary
 
+
+# Rendered by the release workflow
+/docs/versions/** linguist-generated

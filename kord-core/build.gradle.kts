@@ -16,8 +16,13 @@ plugins {
     `maven-publish`
 }
 
-group = providers.gradleProperty("library.group")
-version = providers.gradleProperty("library.version")
+group = providers.gradleProperty("library.group").get()
+version = providers.gradleProperty("library.version").get()
+
+// Released docs are archived under docs/versions/<version> by the release workflow, using `-PreleaseDocs`. Any other
+// build renders the current state of the repo as "main", with the archived versions available from its version selector.
+val releaseDocs = providers.gradleProperty("releaseDocs").isPresent
+val archivedDocs = rootProject.layout.projectDirectory.dir("docs/versions")
 
 dokka {
     moduleName.set("kord-core")
@@ -25,12 +30,22 @@ dokka {
     dokkaSourceSets.configureEach {
         sourceLink {
             localDirectory.set(file("src"))
-            remoteUrl("https://github.com/oldwomanjosiah/kord/tree/main/kord-core/src")
+            val ref = if (releaseDocs) "v$version" else "main"
+            remoteUrl("https://github.com/oldwomanjosiah/kord/tree/$ref/kord-core/src")
             remoteLineSuffix.set("#L")
         }
 
         includes.from(layout.projectDirectory.file("module.md"))
     }
+
+    pluginsConfiguration.versioning {
+        version.set(if (releaseDocs) project.version.toString() else "main")
+        if (!releaseDocs && archivedDocs.asFile.isDirectory) olderVersionsDir.set(archivedDocs)
+    }
+}
+
+dependencies {
+    dokkaHtmlPlugin(libs.dokka.versioning)
 }
 
 kotlin {
